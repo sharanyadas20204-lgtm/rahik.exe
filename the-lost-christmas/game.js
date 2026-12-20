@@ -52,6 +52,7 @@ function createWorld(){
  makeTexture(this,"elf",["...gggg...","..gwwwwg..","..wwwwww..","..we..ew..","...ssss...","..ssssss..",".ssssssss.",".s.s..s.s.","..ss..ss.."],{g:0x3d805e,w:0xf0c5a1,e:0x342538,s:0xd95d72},3);
  makeTexture(this,"fox",["...oooo...","..oowwoo..",".owwwwww o".replace(" ",""),"owwe..ewwo","owwwwwwwwo",".ooowwooo.","..oo..oo.."],{o:0xc77d48,w:0xffdfbd,e:0x49303a},3);
  makeTexture(this,"golem",["....cccc....","..cccccccc..",".ccwwwwwwcc.",".cwwwwwwwwc.","ccwwceecwwcc","ccwwwwwwwwcc",".ccwwwwwwcc..","..cccccccc..","...cccccc...","..cc....cc.."],{c:0x6eb3d0,w:0xd9f4f7,e:0x315b78},4);
+ makeTexture(this,"robot",["...rrrr...","..rccccr..",".rcwwwwcr.",".rcweewcr.","..rrrrrr..","...bbbb...","..bb..bb..","..bb..bb.."],{r:0x9c647d,c:0x52677f,w:0xe7edf2,e:0x28354a,b:0x34394f},3);
  const fl=this.make.graphics({x:0,y:0,add:false});fl.fillStyle(0xffffff,1);fl.fillRect(0,2,5,1);fl.fillRect(2,0,1,5);fl.fillRect(1,1,3,3);fl.generateTexture("flake",5,5);fl.destroy();
  const d=chapterData[state.chapter];this.drawGround(d);
  this.player=this.physics.add.sprite(150,610,"rahik0").setDepth(700).setCollideWorldBounds(true);
@@ -113,9 +114,18 @@ function makeObjects(c){
  const entries=sets[c];entries.forEach(o=>this.spawnObject(o));
 }
 function spawnObject(o){
- let icon=this.add.text(o.x,o.y,o.icon,{fontFamily:"Arial",fontSize:o.kind==="boss"?"56px":"34px",color:"#ffffff",stroke:"#3b344d",strokeThickness:3}).setOrigin(.5).setDepth(o.y+20);
- if(o.kind==="npc"||o.kind==="guard"||o.kind==="boss"){let glow=this.add.circle(o.x,o.y+18,o.kind==="boss"?55:28,0xffffff,.08).setDepth(o.y);this.tweens.add({targets:glow,scale:{from:.8,to:1.18},alpha:{from:.05,to:.2},duration:1100,yoyo:true,repeat:-1});}
- this.tweens.add({targets:icon,y:o.y-7,duration:850+(o.x%400),yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+ let icon;
+ if(o.kind==="npc"||o.kind==="guard"||o.kind==="boss"){
+  const texture=o.id==="fox"?"fox":o.kind==="boss"?"golem":o.kind==="guard"?"robot":"elf";
+  icon=this.add.image(o.x,o.y,texture).setScale(o.kind==="boss"?2.25:1.8).setDepth(o.y+20);
+  this.add.text(o.x,o.y-49,o.name,{fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#ffffff",stroke:"#3b344d",strokeThickness:4}).setOrigin(.5).setDepth(o.y+22);
+  let glow=this.add.circle(o.x,o.y+18,o.kind==="boss"?55:28,0xffffff,.08).setDepth(o.y);this.tweens.add({targets:glow,scale:{from:.8,to:1.18},alpha:{from:.05,to:.2},duration:1100,yoyo:true,repeat:-1});
+  this.tweens.add({targets:icon,scale:{from:o.kind==="boss"?2.2:1.75,to:o.kind==="boss"?2.32:1.85},y:o.y-5,duration:850+(o.x%400),yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+ }else{
+  icon=this.add.text(o.x,o.y,o.icon,{fontFamily:"Arial",fontSize:"34px",color:"#ffffff",stroke:"#3b344d",strokeThickness:3}).setOrigin(.5).setDepth(o.y+20);
+  this.tweens.add({targets:icon,y:o.y-7,duration:850+(o.x%400),yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+  if(o.kind==="item"||o.kind==="hidden"||o.kind==="memory")this.tweens.add({targets:icon,angle:{from:-5,to:5},duration:700,yoyo:true,repeat:-1});
+ }
  if(o.kind==="item"||o.kind==="hidden"||o.kind==="memory")this.tweens.add({targets:icon,angle:{from:-5,to:5},duration:700,yoyo:true,repeat:-1});
  o.sprite=icon;this.objects.push(o);
 }
