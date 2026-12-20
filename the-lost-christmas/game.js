@@ -107,7 +107,7 @@ function makeObjects(c){
   [obj("fox","The Snow Fox",740,650,"npc","🦊"),...Array.from({length:4},(_,i)=>obj("track"+i,"Fox Track "+(i+1),250+i*390,330+(i%2)*540,"item","🐾")),obj("lantern0","First Lantern",1160,330,"rune","🏮",{n:0}),obj("lantern1","Second Lantern",1350,730,"rune","🏮",{n:1}),obj("lantern2","Third Lantern",490,930,"rune","🏮",{n:2}),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Forest Exit",1690,610,"exit","🚪")],
   [obj("host","Pip the Arcade Elf",640,650,"npc","🧝"),...Array.from({length:5},(_,i)=>obj("target"+i,"Snowball Target "+(i+1),280+(i%3)*580,300+Math.floor(i/3)*600,"target","🎯")),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Fair Exit",1690,610,"exit","🚪")],
   [obj("guard","Clockwork Guard",820,610,"guard","🤖"),...Array.from({length:3},(_,i)=>obj("gear"+i,"Lost Gear "+(i+1),280+i*590,350+(i%2)*480,"item","⚙️")),obj("panel","Security Control Panel",1300,300,"special","🖥️"),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Factory Exit",1690,610,"exit","🚪")],
-  [obj("archivist","Moss the Archivist",650,650,"npc","🦉"),...Array.from({length:4},(_,i)=>obj("page"+i,"Lost File Page "+(i+1),250+i*390,330+(i%2)*530,"item","📜")),obj("rune0","Rune I",1180,350,"rune","🔮",{n:0}),obj("rune1","Rune II",1430,760,"rune","🔮",{n:1}),obj("rune2","Rune III",450,930,"rune","🔮",{n:2}),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Archive Exit",1690,610,"exit","🚪")],
+  [obj("archivist","Moss the Archivist",650,650,"npc","🦉"),...Array.from({length:4},(_,i)=>obj("page"+i,"Lost File Page "+(i+1),250+i*390,330+(i%2)*530,"item","📜")),obj("rune0","Moon Rune",1180,350,"rune","🌙",{n:0}),obj("rune1","Bell Rune",1430,760,"rune","🔔",{n:1}),obj("rune2","Star Rune",450,930,"rune","⭐",{n:2}),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Archive Exit",1690,610,"exit","🚪")],
   [obj("golem","The Snow Golem",1030,610,"boss","☃️"),...Array.from({length:3},(_,i)=>obj("shard"+i,"Star Fragment "+(i+1),260+i*620,350+(i%2)*530,"item","💎")),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Citadel Exit",1690,610,"exit","🚪")],
   [obj("tree","The Christmas Star",900,450,"final","⭐"),obj("secret","The Last Snowflake",1640,190,"hidden","❄️"),obj("memory","A Little Memory",320,840,"memory","💌")]
  ];
@@ -165,10 +165,10 @@ function handleObject(o){
    lily:["Oh! You're here! The Christmas Star has vanished from the village tree.","I saw glitter near the fountain, tiny footprints by the gate, and a ribbon caught on a branch.","Please find all three clues. I think they belong to the same visitor."],
    mittens:["Mrrp. I was guarding the fountain. I saw a blue flash under the ice.","The clues are scattered all around the village. Don't forget the noticeboard!"],
    tinker:["WELCOME TO MY WORKSHOP. Please ignore the wrapping-paper avalanche.","Five presents have rolled away. Bring them back and I can repair the machine."],
-   fox:["The fox watches you with bright, clever eyes.","It trots in a circle, leaving glowing tracks. Follow all four. Then wake the lanterns in the order they blink."],
+   fox:["The fox watches you with bright, clever eyes.","It trots in a circle, leaving glowing tracks. Follow all four.","For the lantern puzzle: first the high lantern on the right, then the low lantern on the left, then the low lantern on the right."],
    host:["Welcome to the North Pole Fair!","Five targets. Five snowballs. No pressure. Interact with each target to score a hit."],
    guard:["BEEP. UNAUTHORISED VISITOR.","The guard's red eye scans the factory. Move carefully and keep your distance."],
-   archivist:["Shhh! The archive is sleeping.","Four pages have gone missing. Return them, then enter the rune sequence: moon, star, bell."],
+   archivist:["Shhh! The archive is sleeping.","Four pages have gone missing. Return them, then enter the rune sequence: star, moon, bell.","The star rune is low on the left. The moon rune is high on the right. The bell rune is low on the right."],
    golem:["The Snow Golem rumbles awake. The stolen star glows inside its chest.","Press SPACE or interact three times to launch snowballs. Watch for its little wind-up!"]
   };
   talk(o.name,lines[o.id]||["Happy Christmas, traveller!"]);return;
