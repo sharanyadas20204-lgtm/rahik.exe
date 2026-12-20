@@ -135,7 +135,7 @@ VillageScene.prototype.interact=function(){
  case "north-gate":if(state.flags.workshop){this.enterWoods()}else this.talk("North Gate",["The gate is sealed with a frosty lock.","Tinker in the workshop might know how to open it."]);break;
  case "tinker":this.talk("Tinker",["You found the key! Welcome to Santa’s workshop.","The Star disappeared just before the midnight delivery.","The north gate leads to the Whispering Woods. Take this little compass."]);if(!state.flags.workshop){state.flags.workshop=true;addItem("Tiny Compass")}setQuest("Explore the Whispering Woods through the north gate.");break;
  case "parcel":this.talk("Unmarked Parcel",["Inside is a little compass and a golden star fragment.","The compass needle points deeper into the woods."]);if(!state.flags.fragment){state.flags.fragment=true;addItem("Golden Star Fragment")}break;
- case "glittering-tracks":this.talk("Glittering Tracks",["Tiny sparkling footprints weave between the trees.","A golden fleck is caught in the snow."]);if(!state.inventory.includes("Golden Fleck"))addItem("Golden Fleck");break;
+ case "tracks":this.talk("Glittering Tracks",["Tiny sparkling footprints weave between the trees.","A golden fleck is caught in the snow."]);if(!state.inventory.includes("Golden Fleck"))addItem("Golden Fleck");break;
  case "snow-fox":this.talk("Snow Fox",["The fox tilts its head. A warm golden glow shines beneath its paws.","It drops a star fragment, then darts between the trees."]);if(!state.flags.fragment){state.flags.fragment=true;addItem("Star Fragment")}setQuest("Return to the village with the star fragment.");break;
  case "village-exit":case "woods-exit":this.scene.restart({area:"village"});break;
  }
