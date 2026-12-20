@@ -1,24 +1,40 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Lost Christmas — An RPG for Rahik</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#182743">
+<title>THE LOST CHRISTMAS — Rahik's Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 </head>
 <body>
 <div id="game-shell">
-  <header><div class="brand">THE LOST CHRISTMAS <span>✦</span></div><div class="chapter">CHAPTER I · THE CHRISTMAS HEIST</div></header>
-  <main id="game-wrap"><div id="game"></div>
-    <section id="hud">
-      <div class="quest-card"><small>✦ CURRENT QUEST</small><strong id="quest-title">The missing star</strong><p id="quest-text">Find Lily near the village fountain.</p></div>
-      <div class="hud-right"><div id="hearts">♥ ♥ ♥ ♥ ♥</div><button id="bag-button">BAG <b id="bag-count">0</b></button></div>
-    </section>
-    <section id="dialogue" class="hidden"><div class="speaker" id="speaker">Lily</div><p id="dialogue-text"></p><div class="dialogue-hint">E / ENTER · CONTINUE</div></section>
-    <section id="panel" class="hidden"><button id="panel-close" aria-label="Close">×</button><h2 id="panel-title"></h2><div id="panel-content"></div></section>
-    <div id="toast" class="hidden"></div>
-  </main>
-  <footer><span>WASD / ARROWS · MOVE</span><span>E · TALK / INSPECT</span><span>I · INVENTORY</span><span>J · JOURNAL</span><span>M · MAP</span></footer>
+ <header>
+  <div><div class="brand">THE LOST CHRISTMAS <span>✦</span></div><div id="chapter-name" class="chapter-name">A CHRISTMAS ADVENTURE FOR RAHIK</div></div>
+  <div class="top-actions"><button id="journal-button" title="Quest journal">📜 JOURNAL</button><button id="map-button" title="World map">🗺 MAP</button><button id="save-button" title="Save game">💾 SAVE</button></div>
+ </header>
+ <main id="game-wrap">
+  <div id="game"></div>
+  <section id="hud">
+   <div class="quest-card"><small>✦ CURRENT QUEST</small><strong id="quest-title">THE CHRISTMAS HEIST</strong><p id="quest-text">Find the clues to the missing Christmas Star.</p></div>
+   <div class="hud-right"><div id="hearts">♥ ♥ ♥ ♥ ♥</div><button id="bag-button">🎒 BAG <b id="bag-count">0</b></button></div>
+  </section>
+  <div class="control-hint">WASD / ARROWS TO WALK <span>·</span> E TO INTERACT <span>·</span> I BAG <span>·</span> J JOURNAL <span>·</span> M MAP <span>·</span> P SAVE</div>
+  <section id="dialogue" class="hidden"><div class="speaker" id="speaker">Lily</div><p id="dialogue-text"></p><button id="dialogue-next">CONTINUE ↗</button><div class="dialogue-hint">E / ENTER</div></section>
+  <section id="panel" class="hidden"><button id="panel-close" aria-label="Close">×</button><h2 id="panel-title"></h2><div id="panel-content"></div></section>
+  <div id="toast" class="hidden"></div>
+  <section id="intro" class="overlay-card hidden"><div class="intro-art">🎄 ✦ ❄️</div><div class="eyebrow">A PIXEL-ART CHRISTMAS QUEST</div><h1>THE LOST<br><span>CHRISTMAS</span></h1><p>Eight places. A missing star. One very brave Rahik.</p><p class="intro-small">Explore snowy worlds, meet the North Pole's oddest residents, solve puzzles and save Christmas.</p><button id="start-game" class="big-button">START ADVENTURE ✦</button><div class="intro-foot">BEST PLAYED WITH SOUND ON · WASD / ARROW KEYS</div></section>
+  <section id="ending" class="overlay-card hidden"><div class="intro-art">⭐ 🎁 ⭐</div><div class="eyebrow">YOU MADE IT, RAHIK</div><h1 id="ending-title">MERRY CHRISTMAS</h1><p id="ending-text"></p><p class="intro-small" id="ending-extra"></p><div id="ending-stats"></div><button id="restart-game" class="big-button">PLAY AGAIN ↻</button></section>
+  <div id="touch-controls">
+   <div class="dpad"><button id="up" aria-label="Move up">▲</button><div><button id="left" aria-label="Move left">◀</button><button id="down" aria-label="Move down">▼</button><button id="right" aria-label="Move right">▶</button></div></div>
+   <div class="touch-actions"><button id="action-button">E<br><small>ACT</small></button><button id="throw-button">❄<br><small>THROW</small></button></div>
+  </div>
+ </main>
+ <footer><span>✦ AN ADVENTURE MADE FOR RAHIK ✦</span><span>8 CHAPTERS · SECRETS · MULTIPLE ENDINGS</span><button id="new-game">NEW GAME</button></footer>
 </div>
 <script src="./game.js"></script>
 </body></html>
