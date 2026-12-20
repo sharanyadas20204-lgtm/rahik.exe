@@ -116,7 +116,7 @@ VillageScene.prototype.update=function(t,dt){
  if(state.dialogueOpen||state.panelOpen)return;
  const k=this.keys,c=this.cursors;let vx=0,vy=0;if(k.A.isDown||c.left.isDown)vx=-1;if(k.D.isDown||c.right.isDown)vx=1;if(k.W.isDown||c.up.isDown)vy=-1;if(k.S.isDown||c.down.isDown)vy=1;
  const mag=Math.hypot(vx,vy)||1;this.player.setVelocity(vx/mag*175,vy/mag*175);
- if(vx||vy){this.player.setFlipX(vx<0);this.player.anims&&this.player.anims.play("walk",true)}else this.player.setVelocity(0,0);
+ if(vx||vy){this.player.setFlipX(vx<0);}else this.player.setVelocity(0,0);
 };
 VillageScene.prototype.interact=function(){
  if(state.dialogueOpen){this.advanceDialogue();return}
