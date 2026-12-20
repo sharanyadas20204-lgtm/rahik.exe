@@ -9,8 +9,8 @@ let game;
 
 function VillageScene(){Phaser.Scene.call(this,{key:"VillageScene"});}
 VillageScene.prototype=Object.create(Phaser.Scene.prototype);VillageScene.prototype.constructor=VillageScene;
-VillageScene.prototype.create=function(data){
- if(data&&data.area)state.area=data.area;
+VillageScene.prototype.init=function(data){if(data&&data.area)state.area=data.area};
+VillageScene.prototype.create=function(){
  const s=this;this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys("W,A,S,D,E,I,J,M,ESC");
  this.physics.world.setBounds(0,0,WORLD_W,WORLD_H);
  this.makeTextures();this.drawArea();const spawn=state.area==="workshop"?{x:960,y:1000}:state.area==="woods"?{x:960,y:1080}:{x:960,y:820};this.player=this.physics.add.sprite(spawn.x,spawn.y,"hero").setDepth(20).setCollideWorldBounds(true).setScale(1.5);
