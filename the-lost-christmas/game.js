@@ -13,7 +13,7 @@ VillageScene.prototype.init=function(data){if(data&&data.area)state.area=data.ar
 VillageScene.prototype.create=function(){
  const s=this;this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys("W,A,S,D,E,I,J,M,ESC");
  this.physics.world.setBounds(0,0,WORLD_W,WORLD_H);
- this.makeTextures();this.drawArea();const spawn=state.area==="workshop"?{x:960,y:1000}:state.area==="woods"?{x:960,y:1080}:{x:960,y:820};this.player=this.physics.add.sprite(spawn.x,spawn.y,"hero").setDepth(20).setCollideWorldBounds(true).setScale(1.5);
+ this.makeTextures();this.drawArea();const spawn=state.area==="workshop"?{x:960,y:1000}:state.area==="woods"?{x:960,y:1080}:{x:960,y:820};this.player=this.physics.add.sprite(spawn.x,spawn.y,"hero").setDepth(spawn.y+1).setCollideWorldBounds(true).setScale(1.5);
  this.player.body.setSize(12,12).setOffset(2,18);this.cameras.main.setBounds(0,0,WORLD_W,WORLD_H).startFollow(this.player,true,.08,.08);
  this.interactables=[];this.makeNPCs();this.makeObjects();this.snow=this.add.particles(0,0,"flake",{x:{min:0,max:WORLD_W},y:{min:0,max:WORLD_H},speedY:{min:12,max:34},speedX:{min:-5,max:5},quantity:1,frequency:90, lifespan:30000,alpha:{start:.75,end:.15},scale:{start:.7,end:.4}}).setDepth(40);
  this.physics.add.collider(this.player,this.obstacles);
@@ -117,6 +117,8 @@ VillageScene.prototype.update=function(t,dt){
  const k=this.keys,c=this.cursors;let vx=0,vy=0;if(k.A.isDown||c.left.isDown)vx=-1;if(k.D.isDown||c.right.isDown)vx=1;if(k.W.isDown||c.up.isDown)vy=-1;if(k.S.isDown||c.down.isDown)vy=1;
  const mag=Math.hypot(vx,vy)||1;this.player.setVelocity(vx/mag*175,vy/mag*175);
  if(vx||vy){this.player.setFlipX(vx<0);}else this.player.setVelocity(0,0);
+ // Sort the hero by their feet position so NPCs never cover the player incorrectly.
+ this.player.setDepth(this.player.y+1);
 };
 VillageScene.prototype.interact=function(){
  if(state.dialogueOpen){this.advanceDialogue();return}
