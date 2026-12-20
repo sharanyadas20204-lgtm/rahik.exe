@@ -1,11 +1,70 @@
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;900&display=swap');
-:root{--night:#111a2b;--plum:#2b2038;--wine:#5c344d;--rose:#d58b99;--gold:#ffdc91;--snow:#e7eef1}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#263d58,#101725 78%);color:#fff;font-family:Nunito,system-ui,sans-serif}
-body{display:grid;place-items:center;padding:18px}#game-shell{width:min(1120px,100%);background:#211a2d;border:4px solid #80556c;border-radius:14px;padding:10px;box-shadow:0 18px 60px #0009}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 8px 11px}.brand{font:12px 'Press Start 2P';color:var(--gold);text-shadow:2px 2px #713b57}.brand span{color:#fff}.chapter{font-size:11px;font-weight:900;letter-spacing:2px;color:#e6b6c1}
-#game-wrap{position:relative;border:3px solid var(--rose);border-radius:8px;overflow:hidden;background:#cbdde5;min-height:360px}#game canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
-#hud{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}.quest-card{width:min(300px,54%);background:#261a32ed;border:2px solid var(--rose);border-radius:8px;padding:10px 13px;box-shadow:0 3px #130d1b}.quest-card small{display:block;color:var(--gold);font-weight:900;letter-spacing:1px;margin-bottom:5px}.quest-card strong{font-size:15px}.quest-card p{font-size:12px;margin:4px 0 0;line-height:1.35;color:#eee0e8}.hud-right{display:flex;align-items:center;gap:10px;pointer-events:auto}#hearts{color:#ff829b;font-size:22px;text-shadow:1px 2px #532b45}button{font:900 12px Nunito;cursor:pointer;color:#fff;background:#56364f;border:2px solid #c47e91;border-radius:7px;padding:8px 12px}button:hover{background:#78485f}#bag-count{color:var(--gold)}
-#dialogue{position:absolute;left:14px;right:14px;bottom:14px;background:#28192ff5;border:3px solid #e0a0a0;border-radius:9px;padding:12px 17px;min-height:112px;box-shadow:0 4px #100b18}.speaker{font-weight:900;color:var(--gold);font-size:16px}.dialogue-hint{text-align:right;color:#eab8c5;font-size:10px;letter-spacing:1px;margin-top:8px}#dialogue p{margin:5px 0 0;line-height:1.5;font-size:15px}
-#panel{position:absolute;inset:12% 18%;background:#2d203bfa;border:3px solid var(--rose);border-radius:10px;padding:24px;box-shadow:0 10px 30px #0009;overflow:auto}#panel h2{font:12px 'Press Start 2P';line-height:1.8;color:var(--gold);margin:0 0 18px}#panel p,#panel li{line-height:1.6}#panel-close{position:absolute;right:10px;top:10px;padding:4px 10px;font-size:18px}#toast{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:#2a1c39;border:2px solid var(--gold);border-radius:8px;padding:10px 15px;font-weight:900;box-shadow:0 4px #120d20;white-space:nowrap}
-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 3px 1px;color:#cdbdd3;font-size:10px;letter-spacing:1px}.hidden{display:none!important}
-@media(max-width:650px){body{padding:5px}.brand{font-size:9px}.chapter{font-size:8px}.quest-card{padding:7px 9px}.quest-card strong{font-size:12px}.quest-card p{font-size:10px}#hearts{font-size:15px}button{padding:6px 8px;font-size:10px}#dialogue p{font-size:12px}footer{font-size:8px}#panel{inset:10% 7%;padding:20px}}
+:root{--night:#111a2b;--plum:#2b2038;--wine:#65374f;--rose:#e79ab1;--gold:#ffdf94;--snow:#edf7fa;--mint:#b8e3cf}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% -15%,#3b5977,#101725 75%);color:#fff;font-family:Nunito,system-ui,sans-serif}
+body{display:grid;place-items:center;padding:18px}
+button{font:900 11px Nunito,sans-serif;cursor:pointer;color:#fff;background:#55364f;border:2px solid #c47e91;border-radius:7px;padding:8px 11px;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.17);transform:translateY(-1px)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px dashed var(--gold);outline-offset:3px}
+#game-shell{width:min(1160px,100%);background:linear-gradient(145deg,#2c2039,#1b1c31);border:4px solid #80556c;border-radius:15px;padding:11px;box-shadow:0 20px 65px #000a,0 0 0 2px #d69aad44}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 7px 12px;flex-wrap:wrap}
+.brand{font:12px 'Press Start 2P',monospace;color:var(--gold);text-shadow:2px 2px #713b57;letter-spacing:-.5px}
+.brand span{color:#fff;font-size:17px}
+.chapter-name{font-size:10px;font-weight:900;letter-spacing:2px;color:#e6b6c1;margin-top:9px}
+.top-actions{display:flex;gap:6px;flex-wrap:wrap}.top-actions button{font-size:10px;padding:7px 9px}
+#game-wrap{position:relative;border:3px solid var(--rose);border-radius:9px;overflow:hidden;background:#cbdde5;min-height:320px;box-shadow:0 5px 0 #140f20}
+#game{width:100%;min-height:320px}
+#game canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#hud{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
+.quest-card{width:min(340px,54%);background:#261a32ed;border:2px solid var(--rose);border-radius:8px;padding:10px 13px;box-shadow:0 3px #130d1b}
+.quest-card small{display:block;color:var(--gold);font-weight:900;letter-spacing:1px;margin-bottom:5px;font-size:9px}
+.quest-card strong{font:10px 'Press Start 2P',monospace;line-height:1.7;color:#fff}
+.quest-card p{font-size:12px;margin:5px 0 0;line-height:1.35;color:#eee0e8}
+.hud-right{display:flex;align-items:center;gap:9px;pointer-events:auto}
+#hearts{color:#ff829b;font-size:21px;white-space:nowrap;text-shadow:1px 2px #532b45;letter-spacing:1px}
+#bag-button{background:#3b4c68;border-color:#9db9d4;font-size:10px}#bag-count{color:var(--gold)}
+.control-hint{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);z-index:4;background:#20182bc9;color:#f5e9ed;border:1px solid #d79bb0aa;border-radius:20px;padding:6px 13px;font-size:9px;font-weight:900;letter-spacing:.7px;white-space:nowrap;pointer-events:none}
+.control-hint span{color:var(--gold);padding:0 3px}
+#dialogue{position:absolute;z-index:12;left:14px;right:14px;bottom:42px;background:#28192ff5;border:3px solid #e0a0a0;border-radius:9px;padding:12px 17px;min-height:118px;box-shadow:0 4px #100b18}
+.speaker{font-weight:900;color:var(--gold);font-size:15px}
+#dialogue p{margin:5px 0 0;line-height:1.5;font-size:14px;max-width:850px}
+#dialogue-next{margin-top:9px;padding:6px 12px;background:#79506b;border-color:#e7b2c3}
+.dialogue-hint{position:absolute;right:17px;bottom:17px;color:#eab8c5;font-size:9px;letter-spacing:1px}
+#panel{position:absolute;z-index:14;inset:13% 18%;background:#2d203bfa;border:3px solid var(--rose);border-radius:10px;padding:24px;box-shadow:0 10px 30px #0009;overflow:auto}
+#panel h2{font:12px 'Press Start 2P',monospace;line-height:1.8;color:var(--gold);margin:0 35px 18px 0}
+#panel h3{color:#f2c5d4;font-size:14px}#panel p,#panel li{line-height:1.7;font-size:13px}
+#panel ul{padding-left:20px}#panel li{padding:3px 0}
+#panel-close{position:absolute;right:10px;top:10px;padding:3px 10px;font-size:18px}
+.choice-list{display:grid;gap:9px;margin-top:14px}.choice-list button{text-align:left;background:#57405f;border-color:#d9a4b8;padding:12px}
+#toast{position:absolute;z-index:20;left:50%;top:47%;transform:translate(-50%,-50%);background:#2a1c39;border:2px solid var(--gold);border-radius:8px;padding:10px 15px;font-weight:900;box-shadow:0 4px #120d20;white-space:nowrap;text-align:center;font-size:12px}
+.overlay-card{position:absolute;z-index:30;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px;background:radial-gradient(ellipse at 50% 25%,#516f94f2,#18243df5 70%);overflow:auto}
+.intro-art{font-size:36px;letter-spacing:8px;animation:floaty 1.5s ease-in-out infinite alternate;margin-bottom:17px}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:3px;color:#f2c1d0}
+.overlay-card h1{font:clamp(23px,4vw,42px)/1.45 'Press Start 2P',monospace;color:#fff4d8;text-shadow:4px 4px #a34d71;margin:15px 0}
+.overlay-card h1 span{color:var(--gold)}
+.overlay-card p{font-size:15px;max-width:560px;line-height:1.6;margin:5px 0}
+.overlay-card .intro-small{font-size:12px;color:#d6e4f0;margin:10px 0 17px}
+.big-button{padding:13px 22px;background:linear-gradient(#f4c1d0,#c7688b);border:2px solid #ffe4e9;color:#3b2039;font:900 12px Nunito;box-shadow:0 4px 0 #773e62}
+.intro-foot{font-size:9px;color:#bdcde0;letter-spacing:1px;margin-top:22px}
+#ending-stats{font:9px 'Press Start 2P',monospace;color:var(--gold);line-height:2;margin:12px 0 18px}
+#touch-controls{display:none;position:absolute;z-index:8;left:12px;right:12px;bottom:52px;justify-content:space-between;align-items:end;pointer-events:none}
+.dpad,.touch-actions{pointer-events:auto}.dpad>button{display:block;margin:auto}.dpad div{display:flex;gap:4px}.dpad button,.touch-actions button{width:43px;height:42px;padding:0;background:#26354fbb;border:2px solid #e5bfd0aa;touch-action:none;user-select:none}
+.touch-actions{display:flex;gap:7px}.touch-actions button{width:49px;height:49px;border-radius:50%;font-size:13px;background:#653b5bbd}.touch-actions small{font-size:7px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 3px 1px;color:#cdbdd3;font-size:9px;letter-spacing:1px}
+footer button{font-size:9px;padding:5px 8px;background:#3b334b;border-color:#84758f}
+.hidden{display:none!important}
+@keyframes floaty{to{transform:translateY(-8px) rotate(2deg)}}
+@media(max-width:700px){
+ body{padding:3px}#game-shell{padding:6px;border-width:3px;border-radius:9px}
+ header{padding:4px 4px 8px}.brand{font-size:9px}.chapter-name{font-size:8px;letter-spacing:1px;margin-top:6px}
+ .top-actions{gap:3px}.top-actions button{font-size:8px;padding:6px}
+ #game-wrap{min-height:260px}.quest-card{padding:7px 9px;width:59%}.quest-card small{font-size:7px}.quest-card strong{font-size:8px}.quest-card p{font-size:9px}
+ #hearts{font-size:13px;letter-spacing:0}.hud-right{gap:4px}#bag-button{font-size:8px;padding:6px}
+ .control-hint{display:none}#touch-controls{display:flex;bottom:10px}
+ #dialogue{bottom:8px;padding:9px 11px;min-height:100px}#dialogue p{font-size:11px;max-width:78%}.speaker{font-size:13px}.dialogue-hint{font-size:8px;right:10px;bottom:12px}
+ #panel{inset:8% 5%;padding:18px}#panel h2{font-size:10px}
+ footer{font-size:7px;letter-spacing:.3px}footer span:nth-child(2){display:none}
+ .overlay-card{padding:15px}.overlay-card p{font-size:12px}.overlay-card .intro-small{font-size:10px}.intro-art{font-size:27px}
+}
+@media(hover:none) and (pointer:coarse){#touch-controls{display:flex}}
