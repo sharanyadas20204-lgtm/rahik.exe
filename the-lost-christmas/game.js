@@ -18,7 +18,7 @@ const chapterData = [
 const initialState = () => ({chapter:0,inventory:[],collected:[],progress:[0,0,0,0,0,0,0,0],puzzleStep:[0,0,0,0,0,0,0,0],hidden:0,hearts:5,score:0,ending:"",started:false,flags:{board:false,machine:false,lanterns:false,panel:false,archive:false,boss:false,tree:false},achievements:[],playSeconds:0});
 let state = initialState(), sceneRef=null, toastTimer=null, dialogueLines=[], dialogueIndex=0, touch={x:0,y:0};
 try { const saved=JSON.parse(localStorage.getItem(SAVE_KEY)); if(saved && saved.chapter>=0) state=Object.assign(initialState(),saved); } catch(e) {}
-const config={type:Phaser.AUTO,parent:"game",width:960,height:600,pixelArt:true,backgroundColor:"#c9e0eb",scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},render:{antialias:false,roundPixels:true},scene:{preload(){},create(){createWorld.call(this)},update(t,dt){updateWorld.call(this,t,dt)}}};
+const config={type:Phaser.AUTO,parent:"game",width:960,height:600,pixelArt:true,backgroundColor:"#c9e0eb",scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},render:{antialias:false,roundPixels:true},physics:{default:"arcade",arcade:{debug:false}},scene:{preload(){},create(){createWorld.call(this)},update(t,dt){updateWorld.call(this,t,dt)}}};
 const game=new Phaser.Game(config);
 
 function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));toast("GAME SAVED ✦");}catch(e){toast("Could not save in this browser.");}}
