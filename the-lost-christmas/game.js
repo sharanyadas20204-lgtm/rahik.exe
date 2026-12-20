@@ -9,10 +9,11 @@ let game;
 
 function VillageScene(){Phaser.Scene.call(this,{key:"VillageScene"});}
 VillageScene.prototype=Object.create(Phaser.Scene.prototype);VillageScene.prototype.constructor=VillageScene;
-VillageScene.prototype.create=function(){
+VillageScene.prototype.create=function(data){
+ if(data&&data.area)state.area=data.area;
  const s=this;this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys("W,A,S,D,E,I,J,M,ESC");
  this.physics.world.setBounds(0,0,WORLD_W,WORLD_H);
- this.makeTextures();this.drawArea();this.player=this.physics.add.sprite(960,820,"hero").setDepth(20).setCollideWorldBounds(true).setScale(1.5);
+ this.makeTextures();this.drawArea();const spawn=state.area==="workshop"?{x:960,y:1000}:state.area==="woods"?{x:960,y:1080}:{x:960,y:820};this.player=this.physics.add.sprite(spawn.x,spawn.y,"hero").setDepth(20).setCollideWorldBounds(true).setScale(1.5);
  this.player.body.setSize(12,12).setOffset(2,18);this.cameras.main.setBounds(0,0,WORLD_W,WORLD_H).startFollow(this.player,true,.08,.08);
  this.interactables=[];this.makeNPCs();this.makeObjects();this.snow=this.add.particles(0,0,"flake",{x:{min:0,max:WORLD_W},y:{min:0,max:WORLD_H},speedY:{min:12,max:34},speedX:{min:-5,max:5},quantity:1,frequency:90, lifespan:30000,alpha:{start:.75,end:.15},scale:{start:.7,end:.4}}).setDepth(40);
  this.physics.add.collider(this.player,this.obstacles);
@@ -35,6 +36,8 @@ VillageScene.prototype.makeTextures=function(){
 };
 VillageScene.prototype.drawArea=function(){
  this.obstacles=this.physics.add.staticGroup();
+ if(state.area==="workshop"){this.drawWorkshop();return}
+ if(state.area==="woods"){this.drawWoods();return}
  const ground=this.add.graphics();ground.fillStyle(0xe5edf0,1);ground.fillRect(0,0,WORLD_W,WORLD_H);
  // snowy grass texture, tiny blue shadow flecks
  for(let y=0;y<WORLD_H;y+=32)for(let x=0;x<WORLD_W;x+=32){if(((x/32*7+y/32*13)%9)===0){ground.fillStyle(0xd2e0e7,.8);ground.fillRect(x+5,y+8,3,2);ground.fillRect(x+22,y+23,4,2)}}
@@ -52,6 +55,25 @@ VillageScene.prototype.drawArea=function(){
  // snowbanks / fences to frame village lanes
  this.add.rectangle(970,120,1900,22,0xf8fbfc).setDepth(3);
  for(let x=80;x<1900;x+=120){this.add.rectangle(x,125,90,8,0xffffff).setDepth(3)}
+};
+VillageScene.prototype.drawWorkshop=function(){
+ const g=this.add.graphics().setDepth(1);g.fillStyle(0x765b55,1).fillRect(0,0,WORLD_W,WORLD_H);
+ for(let y=0;y<WORLD_H;y+=64)for(let x=0;x<WORLD_W;x+=64){g.lineStyle(2,0x9a786b,.7).strokeRect(x+2,y+2,60,60)}
+ g.fillStyle(0xb78b70,1).fillRoundedRect(240,180,1440,900,24);g.fillStyle(0x5a3c45,1).fillRect(360,310,1200,650);
+ this.add.text(960,240,"SANTA’S WORKSHOP",{fontFamily:"Nunito",fontSize:"34px",fontStyle:"900",color:"#ffe2a2",stroke:"#593b4b",strokeThickness:7}).setOrigin(.5).setDepth(5);
+ for(let x=470;x<1500;x+=190){const w=this.add.graphics().setDepth(4);w.fillStyle(0x624354,1).fillRect(x,390,120,115);w.fillStyle(0xffd27b,1).fillRect(x+8,398,104,98);w.fillStyle(0x4f3748,1).fillRect(x+56,398,5,98)}
+ const table=this.add.graphics().setDepth(8);table.fillStyle(0x62404a,1).fillRoundedRect(690,700,550,120,14);table.fillStyle(0xf0c77b,1).fillRect(730,690,470,12);
+ this.add.text(965,765,"WRAPPING TABLE",{fontFamily:"Nunito",fontSize:"20px",fontStyle:"bold",color:"#fff0ce"}).setOrigin(.5).setDepth(9);
+ this.add.text(960,1130,"EXIT TO VILLAGE",{fontFamily:"Nunito",fontSize:"14px",fontStyle:"bold",color:"#fff",stroke:"#47334b",strokeThickness:4}).setOrigin(.5).setDepth(10);
+};
+VillageScene.prototype.drawWoods=function(){
+ const g=this.add.graphics().setDepth(1);g.fillStyle(0xcbdbe4,1).fillRect(0,0,WORLD_W,WORLD_H);
+ for(let y=0;y<WORLD_H;y+=32)for(let x=0;x<WORLD_W;x+=32){if((x/32+y/32)%4===0){g.fillStyle(0xeaf1f3,1).fillRect(x+7,y+9,3,2)}}
+ g.fillStyle(0xaebfca,1).fillRoundedRect(770,0,380,WORLD_H,100);
+ for(let x=100;x<WORLD_W;x+=180){this.drawTree(x,100,1.8);this.drawTree(x,1180,1.8)}
+ for(let x=160;x<WORLD_W;x+=250){this.drawTree(x,560,1.45);this.drawTree(x+90,850,1.3)}
+ this.add.text(960,100,"WHISPERING WOODS",{fontFamily:"Nunito",fontSize:"30px",fontStyle:"900",color:"#fff",stroke:"#526779",strokeThickness:6}).setOrigin(.5).setDepth(20);
+ this.add.text(960,1110,"PATH BACK TO VILLAGE",{fontFamily:"Nunito",fontSize:"14px",fontStyle:"bold",color:"#fff",stroke:"#526779",strokeThickness:4}).setOrigin(.5).setDepth(20);
 };
 VillageScene.prototype.drawHouse=function(x,y,w,h,roof,wall,name){
  const g=this.add.graphics().setDepth(4);g.fillStyle(wall,1).fillRect(x,y,w,h);g.fillStyle(roof,1);g.fillTriangle(x-28,y+24,x+w/2,y-115,x+w+28,y+24);g.fillStyle(0xeaf1f2,1).fillTriangle(x-30,y+24,x+w/2,y-115,x+w+30,y+24);g.fillStyle(roof,1).fillTriangle(x-14,y+31,x+w/2,y-92,x+w+14,y+31);
@@ -78,10 +100,16 @@ VillageScene.prototype.drawFountain=function(x,y){
 VillageScene.prototype.drawLamp=function(x,y){const g=this.add.graphics().setDepth(9);g.fillStyle(0x4b4557,1).fillRect(x-3,y,6,60);g.fillStyle(0xffd276,1).fillRoundedRect(x-11,y-18,22,22,4);g.fillStyle(0xfff4c6,1).fillRect(x-6,y-13,12,12);g.fillStyle(0x514052,1).fillRect(x-13,y-22,26,5)};
 VillageScene.prototype.drawBoard=function(x,y){const g=this.add.graphics().setDepth(10);g.fillStyle(0x79533e,1).fillRect(x-26,y-35,52,70);g.fillStyle(0xe3cfab,1).fillRect(x-20,y-29,40,48);g.fillStyle(0x9c4b5c,1).fillRect(x-3,y-20,6,24);g.fillCircle(x,y+12,4);this.add.text(x,y+47,"NOTICEBOARD",{fontFamily:"Nunito",fontSize:"11px",fontStyle:"bold",color:"#fff0d1",stroke:"#543c4a",strokeThickness:3}).setOrigin(.5).setDepth(11);};
 VillageScene.prototype.makeNPCs=function(){
+ if(state.area==="workshop"){this.makeNPC("Tinker",960,600,0x4b9a7c,0x563347);return}
+ if(state.area==="woods"){this.makeNPC("Snow Fox",960,760,0xc9a77b,0x8c6d58);return}
  const data=[["Lily",790,770,0xb84e6a,0x4a2e40],["Pip the Elf",1390,890,0x4b9a7c,0x563347],["Mittens",620,930,0xe9ddc9,0x978b9a],["Mr. Noel",1280,740,0x7d6aa0,0xe8e3dd]];
- data.forEach(([name,x,y,coat,hair])=>{let npc=this.add.container(x,y);let body=this.add.graphics();body.fillStyle(hair,1).fillRoundedRect(-13,-28,26,24,5);body.fillStyle(0xf0c8a9,1).fillRect(-10,-21,20,15);body.fillStyle(0x2d2436,1).fillRect(-6,-17,3,3).fillRect(4,-17,3,3);body.fillStyle(coat,1).fillRoundedRect(-14,-7,28,26,4);body.fillStyle(0xf5e9e8,1).fillRect(-16,-10,32,5);body.fillStyle(0x514052,1).fillRect(-10,18,7,9).fillRect(3,18,7,9);npc.add(body);npc.setDepth(y+2);this.add.text(x,y-48,name,{fontFamily:"Nunito",fontSize:"14px",fontStyle:"bold",color:"#fff",stroke:"#49334c",strokeThickness:4}).setOrigin(.5).setDepth(y+3);this.interactables.push({name,x,y,id:name.toLowerCase().replaceAll(" ","-"),kind:"npc"})});
+ data.forEach(([name,x,y,coat,hair])=>this.makeNPC(name,x,y,coat,hair));
+};
+VillageScene.prototype.makeNPC=function(name,x,y,coat,hair){let npc=this.add.container(x,y);let body=this.add.graphics();body.fillStyle(hair,1).fillRoundedRect(-13,-28,26,24,5);body.fillStyle(0xf0c8a9,1).fillRect(-10,-21,20,15);body.fillStyle(0x2d2436,1).fillRect(-6,-17,3,3).fillRect(4,-17,3,3);body.fillStyle(coat,1).fillRoundedRect(-14,-7,28,26,4);body.fillStyle(0xf5e9e8,1).fillRect(-16,-10,32,5);body.fillStyle(0x514052,1).fillRect(-10,18,7,9).fillRect(3,18,7,9);npc.add(body);npc.setDepth(y+2);this.add.text(x,y-48,name,{fontFamily:"Nunito",fontSize:"14px",fontStyle:"bold",color:"#fff",stroke:"#49334c",strokeThickness:4}).setOrigin(.5).setDepth(y+3);this.interactables.push({name,x,y,id:name.toLowerCase().replaceAll(" ","-"),kind:"npc"});
 };
 VillageScene.prototype.makeObjects=function(){
+ if(state.area==="workshop"){this.interactables.push({name:"Unmarked Parcel",x:1370,y:700,id:"parcel",kind:"object"},{name:"Village Exit",x:960,y:1130,id:"village-exit",kind:"door"});return}
+ if(state.area==="woods"){this.interactables.push({name:"Glittering Tracks",x:960,y:500,id:"tracks",kind:"object"},{name:"Snow Fox",x:960,y:760,id:"snow-fox",kind:"npc"},{name:"Village Path",x:960,y:1110,id:"woods-exit",kind:"door"});return}
  this.interactables.push({name:"Frozen Fountain",x:980,y:900,id:"fountain",kind:"object"},{name:"Christmas Tree",x:980,y:470,id:"tree",kind:"object"},{name:"Noticeboard",x:570,y:1030,id:"board",kind:"object"},{name:"Suspicious Present",x:1110,y:760,id:"present",kind:"object"},{name:"Workshop Door",x:1700,y:1130,id:"workshop-door",kind:"door"},{name:"North Gate",x:980,y:170,id:"north-gate",kind:"door"});
 };
 VillageScene.prototype.update=function(t,dt){
@@ -105,12 +133,17 @@ VillageScene.prototype.interact=function(){
  case "present":this.talk("Suspicious Present",["The tag reads: “For the one who looks beneath the ribbon.”","A tiny brass key is tucked under the bow."]);if(!state.flags.key){state.flags.key=true;addItem("Brass Workshop Key");}setQuest("Unlock the workshop on the east side of the village.");break;
  case "workshop-door":if(state.flags.key){this.enterWorkshop()}else this.talk("Locked Door",["The workshop is locked tight.","A brass keyhole glints beneath the handle."]);break;
  case "north-gate":if(state.flags.workshop){this.enterWoods()}else this.talk("North Gate",["The gate is sealed with a frosty lock.","Tinker in the workshop might know how to open it."]);break;
+ case "tinker":this.talk("Tinker",["You found the key! Welcome to Santa’s workshop.","The Star disappeared just before the midnight delivery.","The north gate leads to the Whispering Woods. Take this little compass."]);if(!state.flags.workshop){state.flags.workshop=true;addItem("Tiny Compass")}setQuest("Explore the Whispering Woods through the north gate.");break;
+ case "parcel":this.talk("Unmarked Parcel",["Inside is a little compass and a golden star fragment.","The compass needle points deeper into the woods."]);if(!state.flags.fragment){state.flags.fragment=true;addItem("Golden Star Fragment")}break;
+ case "glittering-tracks":this.talk("Glittering Tracks",["Tiny sparkling footprints weave between the trees.","A golden fleck is caught in the snow."]);if(!state.inventory.includes("Golden Fleck"))addItem("Golden Fleck");break;
+ case "snow-fox":this.talk("Snow Fox",["The fox tilts its head. A warm golden glow shines beneath its paws.","It drops a star fragment, then darts between the trees."]);if(!state.flags.fragment){state.flags.fragment=true;addItem("Star Fragment")}setQuest("Return to the village with the star fragment.");break;
+ case "village-exit":case "woods-exit":this.scene.restart({area:"village"});break;
  }
 };
 VillageScene.prototype.talk=function(name,lines){this.dialogueLines=lines;this.dialogueIndex=0;$("speaker").textContent=name;$("dialogue-text").textContent=lines[0];$("dialogue").classList.remove("hidden");state.dialogueOpen=true};
 VillageScene.prototype.advanceDialogue=function(){if(!state.dialogueOpen)return;this.dialogueIndex++;if(this.dialogueIndex>=this.dialogueLines.length){state.dialogueOpen=false;$("dialogue").classList.add("hidden")}else $("dialogue-text").textContent=this.dialogueLines[this.dialogueIndex]};
-VillageScene.prototype.enterWorkshop=function(){state.area="workshop";this.player.setPosition(960,900);this.talk("Tinker",["You found the key! Welcome to Santa’s workshop.","The Star disappeared just before the midnight delivery.","The north gate leads to the Whispering Woods. Take this little compass."]);if(!state.flags.workshop){state.flags.workshop=true;addItem("Tiny Compass")}setQuest("Explore the Whispering Woods through the north gate.");};
-VillageScene.prototype.enterWoods=function(){state.area="woods";this.player.setPosition(980,300);this.talk("A whisper in the snow",["The trees grow close together. Tiny golden flecks sparkle between their roots.","A little snow fox watches you from the path.","Something important is hidden deeper in the woods."]);if(!state.flags.woods){state.flags.woods=true;addItem("Golden Fleck")}setQuest("Find the snow fox and recover the star fragment.");};
+VillageScene.prototype.enterWorkshop=function(){state.flags.workshop=true;setQuest("Speak to Tinker and search the workshop.");this.scene.restart({area:"workshop"});};
+VillageScene.prototype.enterWoods=function(){state.flags.woods=true;setQuest("Find the snow fox and recover the star fragment.");this.scene.restart({area:"woods"});};
 function addItem(item){if(!state.inventory.includes(item)){state.inventory.push(item);$("bag-count").textContent=state.inventory.length;toast("FOUND · "+item)}}
 function setQuest(text){state.quest=text;$("quest-text").textContent=text}
 function toast(text){const el=$("toast");el.textContent=text;el.classList.remove("hidden");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.add("hidden"),1900)}
