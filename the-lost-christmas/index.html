@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Lost Christmas — An RPG for Rahik</title>
+<link rel="stylesheet" href="./style.css">
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+</head>
+<body>
+<div id="game-shell">
+  <header><div class="brand">THE LOST CHRISTMAS <span>✦</span></div><div class="chapter">CHAPTER I · THE CHRISTMAS HEIST</div></header>
+  <main id="game-wrap"><div id="game"></div>
+    <section id="hud">
+      <div class="quest-card"><small>✦ CURRENT QUEST</small><strong id="quest-title">The missing star</strong><p id="quest-text">Find Lily near the village fountain.</p></div>
+      <div class="hud-right"><div id="hearts">♥ ♥ ♥ ♥ ♥</div><button id="bag-button">BAG <b id="bag-count">0</b></button></div>
+    </section>
+    <section id="dialogue" class="hidden"><div class="speaker" id="speaker">Lily</div><p id="dialogue-text"></p><div class="dialogue-hint">E / ENTER · CONTINUE</div></section>
+    <section id="panel" class="hidden"><button id="panel-close" aria-label="Close">×</button><h2 id="panel-title"></h2><div id="panel-content"></div></section>
+    <div id="toast" class="hidden"></div>
+  </main>
+  <footer><span>WASD / ARROWS · MOVE</span><span>E · TALK / INSPECT</span><span>I · INVENTORY</span><span>J · JOURNAL</span><span>M · MAP</span></footer>
+</div>
+<script src="./game.js"></script>
+</body></html>
