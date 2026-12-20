@@ -27,7 +27,7 @@ jobs:
       - name: Upload game site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: the-lost-christmas
+          path: .
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
