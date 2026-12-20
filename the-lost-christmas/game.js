@@ -1,159 +1,223 @@
-/* THE LOST CHRISTMAS — Phaser 3
-   Original pixel-art scene drawn at runtime. No placeholder image or external art pack. */
-const TILE=32, WORLD_W=64*TILE, WORLD_H=42*TILE;
-const SAVE_KEY="the-lost-christmas-save-v1";
-const $=id=>document.getElementById(id);
-const state={chapter:1,area:"village",inventory:[],flags:{metLily:false,metMittens:false,shard:false,note:false,key:false,workshop:false,woods:false,fragment:false},quest:"Find Lily near the village fountain.",dialogueOpen:false,panelOpen:false};
-const config={type:Phaser.AUTO,parent:"game",width:960,height:600,pixelArt:true,backgroundColor:"#dfe9ed",physics:{default:"arcade",arcade:{debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:[VillageScene]};
-let game;
+/* THE LOST CHRISTMAS — complete 8-chapter pixel-art adventure for Rahik.
+   Built with Phaser 3; all character and environment art is drawn at runtime. */
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const SAVE_KEY = "the-lost-christmas-save-v2";
+const W = 1800, H = 1200, TILE = 32;
+const chapterData = [
+ {name:"THE CHRISTMAS HEIST",place:"Snowbell Village",quest:"Find the clues to the missing Christmas Star.",desc:"The village tree has gone dark. Someone has stolen its star.",ground:0xe8f1f5,path:0xb8cbd5,accent:0xd85c79,sky:0x9ec8dc},
+ {name:"SANTA'S WORST EMPLOYEE",place:"The Toy Workshop",quest:"Recover the scattered gifts and repair the wrapping machine.",desc:"A very small elf has caused a very large present-related disaster.",ground:0x8a6459,path:0xc99a72,accent:0xffc86f,sky:0x5d4354},
+ {name:"THE FROZEN FOREST",place:"Whispering Woods",quest:"Follow the fox, gather the tracks and wake the lanterns.",desc:"The forest remembers every Christmas. It has forgotten this one.",ground:0xd9e7ec,path:0xa9c5cf,accent:0x8bd7dc,sky:0x799eae},
+ {name:"OPERATION SNOWBALL",place:"North Pole Fair",quest:"Beat the winter arcade challenge.",desc:"The elves have built an arcade. The high score is suspiciously impossible.",ground:0xe6e8f2,path:0xb6bad0,accent:0xe58bb2,sky:0x9b9bc4},
+ {name:"THE GREAT GIFT HEIST",place:"Clockwork Factory",quest:"Find the missing gears and disable the patrol system.",desc:"The presents are being redirected. Sneak through the factory.",ground:0x777b91,path:0xb6a7a5,accent:0xf0b66d,sky:0x555b76},
+ {name:"THE MISSING CHRISTMAS FILE",place:"North Pole Archives",quest:"Find the lost pages and solve the archive code.",desc:"The original Christmas list has vanished from the oldest library.",ground:0x735d7d,path:0xb99ab6,accent:0xffd77d,sky:0x483b63},
+ {name:"THE NORTH POLE UNDERGROUND",place:"The Ice Citadel",quest:"Face the Snow Golem and recover the star fragments.",desc:"The stolen star is powering something enormous beneath the ice.",ground:0x91b9d0,path:0xc8e6ef,accent:0x7be1ed,sky:0x557eae},
+ {name:"THE FINAL CHRISTMAS",place:"The Starfall Summit",quest:"Return the star and decide how the story ends.",desc:"One last climb. One last choice. The whole sky is waiting.",ground:0x273d67,path:0x6177a1,accent:0xffd88b,sky:0x17284d}
+];
+const initialState = () => ({chapter:0,inventory:[],collected:[],progress:[0,0,0,0,0,0,0,0],puzzleStep:[0,0,0,0,0,0,0,0],hidden:0,hearts:5,score:0,ending:"",started:false,flags:{board:false,machine:false,lanterns:false,panel:false,archive:false,boss:false,tree:false},achievements:[],playSeconds:0});
+let state = initialState(), sceneRef=null, toastTimer=null, dialogueLines=[], dialogueIndex=0, touch={x:0,y:0};
+try { const saved=JSON.parse(localStorage.getItem(SAVE_KEY)); if(saved && saved.chapter>=0) state=Object.assign(initialState(),saved); } catch(e) {}
+const config={type:Phaser.AUTO,parent:"game",width:960,height:600,pixelArt:true,backgroundColor:"#c9e0eb",scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},render:{antialias:false,roundPixels:true},scene:{preload(){},create(){createWorld.call(this)},update(t,dt){updateWorld.call(this,t,dt)}}};
+const game=new Phaser.Game(config);
 
-function VillageScene(){Phaser.Scene.call(this,{key:"VillageScene"});}
-VillageScene.prototype=Object.create(Phaser.Scene.prototype);VillageScene.prototype.constructor=VillageScene;
-VillageScene.prototype.init=function(data){if(data&&data.area)state.area=data.area};
-VillageScene.prototype.create=function(){
- const s=this;this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys("W,A,S,D,E,I,J,M,ESC");
- this.physics.world.setBounds(0,0,WORLD_W,WORLD_H);
- this.makeTextures();this.drawArea();const spawn=state.area==="workshop"?{x:960,y:1000}:state.area==="woods"?{x:960,y:1080}:{x:960,y:820};this.player=this.physics.add.sprite(spawn.x,spawn.y,"hero").setDepth(spawn.y+1).setCollideWorldBounds(true).setScale(1.5);
- this.player.body.setSize(12,12).setOffset(2,18);this.cameras.main.setBounds(0,0,WORLD_W,WORLD_H).startFollow(this.player,true,.08,.08);
- this.interactables=[];this.makeNPCs();this.makeObjects();this.snow=this.add.particles(0,0,"flake",{x:{min:0,max:WORLD_W},y:{min:0,max:WORLD_H},speedY:{min:12,max:34},speedX:{min:-5,max:5},quantity:1,frequency:90, lifespan:30000,alpha:{start:.75,end:.15},scale:{start:.7,end:.4}}).setDepth(40);
- this.physics.add.collider(this.player,this.obstacles);
- this.input.keyboard.on("keydown-E",()=>this.interact());this.input.keyboard.on("keydown-ENTER",()=>this.advanceDialogue());
- this.input.keyboard.on("keydown-I",()=>showPanel("INVENTORY",state.inventory.length?'<ul>'+state.inventory.map(x=>'<li>'+x+'</li>').join("")+'</ul>':'<p>Your bag is empty. Look around the village.</p>'));
- this.input.keyboard.on("keydown-J",()=>showPanel("QUEST JOURNAL",'<p><b>Main quest:</b> The Christmas Star has disappeared.</p><p><b>Current objective:</b> '+state.quest+'</p><p><b>Clues found:</b> '+state.inventory.length+'</p>'));
- this.input.keyboard.on("keydown-M",()=>showPanel("VILLAGE MAP",'<p>✦ Village Square · Bakery · Toy Shop · Frozen Fountain · Post Office · Santa’s Workshop · Whispering Woods</p><p>Look for doorways and paths. The map opens as you discover places.</p>'));
- this.input.keyboard.on("keydown-ESC",()=>{hidePanel();if(state.dialogueOpen)this.advanceDialogue()});
- $("bag-button").onclick=()=>showPanel("INVENTORY",state.inventory.length?'<ul>'+state.inventory.map(x=>'<li>'+x+'</li>').join("")+'</ul>':'<p>Your bag is empty.</p>');
- $("panel-close").onclick=hidePanel;
- updateHUD();loadGame();
-};
-VillageScene.prototype.makeTextures=function(){
- const g=this.make.graphics({x:0,y:0,add:false});
- // 16-bit pixel sprite drawn from chunky pixels
- const heroRows=["....pppp....","...pwwwwp...","...pwwwwp...","....ssss....","...sksks....","...ssssss...","..rrrrrrrr..","..r.r..r.r..","..r.r..r.r..","...rr..rr...","...bb..bb...","...bb..bb..."];
- const palette={p:0x4a2c3c,w:0xf1c8a6,s:0xf4e9e8,k:0x30233a,r:0xb84664,b:0x44354c};
- heroRows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=="."){g.fillStyle(palette[ch],1);g.fillRect(x*2,y*2,2,2)}}));g.generateTexture("hero",24,24);g.clear();
- g.fillStyle(0xffffff,1);g.fillRect(0,0,3,3);g.generateTexture("flake",3,3);g.destroy();
-};
-VillageScene.prototype.drawArea=function(){
- this.obstacles=this.physics.add.staticGroup();
- if(state.area==="workshop"){this.drawWorkshop();return}
- if(state.area==="woods"){this.drawWoods();return}
- const ground=this.add.graphics();ground.fillStyle(0xe5edf0,1);ground.fillRect(0,0,WORLD_W,WORLD_H);
- // snowy grass texture, tiny blue shadow flecks
- for(let y=0;y<WORLD_H;y+=32)for(let x=0;x<WORLD_W;x+=32){if(((x/32*7+y/32*13)%9)===0){ground.fillStyle(0xd2e0e7,.8);ground.fillRect(x+5,y+8,3,2);ground.fillRect(x+22,y+23,4,2)}}
- // cobblestone plaza paths
- ground.fillStyle(0xaebfcb,1);ground.fillRect(700,520,560,760);ground.fillRect(400,760,1160,240);ground.fillStyle(0xc8d5dc,1);
- for(let y=540;y<1270;y+=36)for(let x=710;x<1250;x+=42){ground.fillRect(x+3,y+3,34,28);ground.fillStyle(0xdce5e9,1);ground.fillRect(x+6,y+5,28,2);ground.fillStyle(0xc8d5dc,1)}
- this.add.text(900,470,"VILLAGE SQUARE",{fontFamily:"Nunito",fontSize:"16px",color:"#607384",fontStyle:"bold"}).setDepth(2);
- this.drawHouse(120,210,330,250,0x526079,0x987681,"THE BAKERY");this.drawHouse(1500,180,340,270,0x46536d,0x9b7781,"TOY SHOP");this.drawHouse(120,1000,310,220,0x4c536c,0x987b80,"POST OFFICE");
- this.drawHouse(1540,960,330,250,0x564b69,0x8b687b,"SANTA'S WORKSHOP");
- for(const [x,y,sc] of [[550,280,1.6],[1400,300,1.5],[1840,770,1.5],[510,1180,1.3],[1370,1200,1.2],[320,760,1.3],[1780,500,1.1]])this.drawTree(x,y,sc);
- this.drawTree(980,440,2.5);
- this.drawFountain(980,900);
- for(const [x,y] of [[620,650],[1370,650],[640,1120],[1450,1100],[1070,500]])this.drawLamp(x,y);
- this.drawBoard(570,1030);
- // snowbanks / fences to frame village lanes
- this.add.rectangle(970,120,1900,22,0xf8fbfc).setDepth(3);
- for(let x=80;x<1900;x+=120){this.add.rectangle(x,125,90,8,0xffffff).setDepth(3)}
-};
-VillageScene.prototype.drawWorkshop=function(){
- const g=this.add.graphics().setDepth(1);g.fillStyle(0x765b55,1).fillRect(0,0,WORLD_W,WORLD_H);
- for(let y=0;y<WORLD_H;y+=64)for(let x=0;x<WORLD_W;x+=64){g.lineStyle(2,0x9a786b,.7).strokeRect(x+2,y+2,60,60)}
- g.fillStyle(0xb78b70,1).fillRoundedRect(240,180,1440,900,24);g.fillStyle(0x5a3c45,1).fillRect(360,310,1200,650);
- this.add.text(960,240,"SANTA’S WORKSHOP",{fontFamily:"Nunito",fontSize:"34px",fontStyle:"900",color:"#ffe2a2",stroke:"#593b4b",strokeThickness:7}).setOrigin(.5).setDepth(5);
- for(let x=470;x<1500;x+=190){const w=this.add.graphics().setDepth(4);w.fillStyle(0x624354,1).fillRect(x,390,120,115);w.fillStyle(0xffd27b,1).fillRect(x+8,398,104,98);w.fillStyle(0x4f3748,1).fillRect(x+56,398,5,98)}
- const table=this.add.graphics().setDepth(8);table.fillStyle(0x62404a,1).fillRoundedRect(690,700,550,120,14);table.fillStyle(0xf0c77b,1).fillRect(730,690,470,12);
- this.add.text(965,765,"WRAPPING TABLE",{fontFamily:"Nunito",fontSize:"20px",fontStyle:"bold",color:"#fff0ce"}).setOrigin(.5).setDepth(9);
- this.add.text(960,1130,"EXIT TO VILLAGE",{fontFamily:"Nunito",fontSize:"14px",fontStyle:"bold",color:"#fff",stroke:"#47334b",strokeThickness:4}).setOrigin(.5).setDepth(10);
-};
-VillageScene.prototype.drawWoods=function(){
- const g=this.add.graphics().setDepth(1);g.fillStyle(0xcbdbe4,1).fillRect(0,0,WORLD_W,WORLD_H);
- for(let y=0;y<WORLD_H;y+=32)for(let x=0;x<WORLD_W;x+=32){if((x/32+y/32)%4===0){g.fillStyle(0xeaf1f3,1).fillRect(x+7,y+9,3,2)}}
- g.fillStyle(0xaebfca,1).fillRoundedRect(770,0,380,WORLD_H,100);
- for(let x=100;x<WORLD_W;x+=180){this.drawTree(x,100,1.8);this.drawTree(x,1180,1.8)}
- for(let x=160;x<WORLD_W;x+=250){this.drawTree(x,560,1.45);this.drawTree(x+90,850,1.3)}
- this.add.text(960,100,"WHISPERING WOODS",{fontFamily:"Nunito",fontSize:"30px",fontStyle:"900",color:"#fff",stroke:"#526779",strokeThickness:6}).setOrigin(.5).setDepth(20);
- this.add.text(960,1110,"PATH BACK TO VILLAGE",{fontFamily:"Nunito",fontSize:"14px",fontStyle:"bold",color:"#fff",stroke:"#526779",strokeThickness:4}).setOrigin(.5).setDepth(20);
-};
-VillageScene.prototype.drawHouse=function(x,y,w,h,roof,wall,name){
- const g=this.add.graphics().setDepth(4);g.fillStyle(wall,1).fillRect(x,y,w,h);g.fillStyle(roof,1);g.fillTriangle(x-28,y+24,x+w/2,y-115,x+w+28,y+24);g.fillStyle(0xeaf1f2,1).fillTriangle(x-30,y+24,x+w/2,y-115,x+w+30,y+24);g.fillStyle(roof,1).fillTriangle(x-14,y+31,x+w/2,y-92,x+w+14,y+31);
- for(const wx of [x+45,x+w-90]){g.fillStyle(0x513b4a,1).fillRect(wx,y+68,52,68);g.fillStyle(0xffd27b,1).fillRect(wx+6,y+74,40,56);g.lineStyle(5,0x624354,1).strokeRect(wx,y+68,52,68);g.lineStyle(3,0x624354,1).lineBetween(wx+26,y+72,wx+26,y+132).lineBetween(wx+4,y+101,wx+48,y+101)}
- g.fillStyle(0x684354,1).fillRect(x+w/2-32,y+h-90,64,90);g.fillStyle(0x9e6c61,1).fillRect(x+w/2-23,y+h-82,46,80);g.fillStyle(0xffd27b,1).fillCircle(x+w/2+15,y+h-48,4);
- this.add.text(x+w/2,y+h+20,name,{fontFamily:"Nunito",fontSize:"15px",fontStyle:"900",color:"#fff3d5",stroke:"#46344c",strokeThickness:4}).setOrigin(.5).setDepth(5);
- // festive roof garland
- for(let i=0;i<Math.floor(w/28);i++){let px=x+15+i*28;g.fillStyle(i%2?0xe34e67:0xffd46e,1).fillCircle(px,y+28+Math.sin(i*.8)*4,4)}
- this.obstacles.create(x+w/2,y+h/2).setVisible(false).body.setSize(w-25,h-25);
-};
-VillageScene.prototype.drawTree=function(x,y,sc=1){
- const g=this.add.graphics().setDepth(7);g.fillStyle(0x65412e,1).fillRect(x-7*sc,y+18*sc,14*sc,26*sc);
- for(let i=0;i<3;i++){g.fillStyle([0x164b40,0x1d5d4d,0x15463d][i],1);g.fillTriangle(x,y-54*sc+i*25*sc,x-38*sc+i*8*sc,y+22*sc+i*17*sc,x+38*sc-i*8*sc,y+22*sc+i*17*sc)}
- for(let i=0;i<12;i++){let px=x+Math.sin(i*2.1)*24*sc,py=y-23*sc+(i%5)*15*sc;g.fillStyle([0xffd56e,0xd64f6a,0x8bd0d8][i%3],1).fillRect(px-3*sc,py-3*sc,7*sc,7*sc)}
- g.fillStyle(0xffe28b,1).fillPoints([{x:x,y:y-60*sc},{x:x-7*sc,y:y-45*sc},{x:x+7*sc,y:y-45*sc}],true);
- this.obstacles.create(x,y+18*sc).setVisible(false).body.setSize(48*sc,38*sc);
-};
-VillageScene.prototype.drawFountain=function(x,y){
- const g=this.add.graphics().setDepth(8);g.fillStyle(0x6e8799,1).fillEllipse(x,y+15,190,122);g.fillStyle(0x8bd1e1,1).fillEllipse(x,y,166,102);g.fillStyle(0xdffaff,1).fillEllipse(x,y-5,125,68);g.fillStyle(0x84b8c8,1).fillRect(x-24,y-83,48,82);g.fillStyle(0xf3ffff,1).fillRect(x-38,y-90,76,12);g.fillStyle(0x8dbdca,1).fillRect(x-15,y-126,30,40);g.fillStyle(0xf4ffff,1).fillRect(x-27,y-132,54,10);g.fillStyle(0xc7f3f7,1).fillRect(x-4,y-158,8,28);
- g.lineStyle(5,0xd5f5f7,1).strokeEllipse(x,y+1,130,70);
- this.obstacles.create(x,y+35).setVisible(false).body.setSize(180,100);
- this.add.text(x,y+105,"FROZEN FOUNTAIN",{fontFamily:"Nunito",fontSize:"12px",fontStyle:"bold",color:"#f7fbff",stroke:"#526779",strokeThickness:3}).setOrigin(.5).setDepth(9);
-};
-VillageScene.prototype.drawLamp=function(x,y){const g=this.add.graphics().setDepth(9);g.fillStyle(0x4b4557,1).fillRect(x-3,y,6,60);g.fillStyle(0xffd276,1).fillRoundedRect(x-11,y-18,22,22,4);g.fillStyle(0xfff4c6,1).fillRect(x-6,y-13,12,12);g.fillStyle(0x514052,1).fillRect(x-13,y-22,26,5)};
-VillageScene.prototype.drawBoard=function(x,y){const g=this.add.graphics().setDepth(10);g.fillStyle(0x79533e,1).fillRect(x-26,y-35,52,70);g.fillStyle(0xe3cfab,1).fillRect(x-20,y-29,40,48);g.fillStyle(0x9c4b5c,1).fillRect(x-3,y-20,6,24);g.fillCircle(x,y+12,4);this.add.text(x,y+47,"NOTICEBOARD",{fontFamily:"Nunito",fontSize:"11px",fontStyle:"bold",color:"#fff0d1",stroke:"#543c4a",strokeThickness:3}).setOrigin(.5).setDepth(11);};
-VillageScene.prototype.makeNPCs=function(){
- if(state.area==="workshop"){this.makeNPC("Tinker",960,600,0x4b9a7c,0x563347);return}
- if(state.area==="woods"){this.makeNPC("Snow Fox",960,760,0xc9a77b,0x8c6d58);return}
- const data=[["Lily",790,770,0xb84e6a,0x4a2e40],["Pip the Elf",1390,890,0x4b9a7c,0x563347],["Mittens",620,930,0xe9ddc9,0x978b9a],["Mr. Noel",1280,740,0x7d6aa0,0xe8e3dd]];
- data.forEach(([name,x,y,coat,hair])=>this.makeNPC(name,x,y,coat,hair));
-};
-VillageScene.prototype.makeNPC=function(name,x,y,coat,hair){let npc=this.add.container(x,y);let body=this.add.graphics();body.fillStyle(hair,1).fillRoundedRect(-13,-28,26,24,5);body.fillStyle(0xf0c8a9,1).fillRect(-10,-21,20,15);body.fillStyle(0x2d2436,1).fillRect(-6,-17,3,3).fillRect(4,-17,3,3);body.fillStyle(coat,1).fillRoundedRect(-14,-7,28,26,4);body.fillStyle(0xf5e9e8,1).fillRect(-16,-10,32,5);body.fillStyle(0x514052,1).fillRect(-10,18,7,9).fillRect(3,18,7,9);npc.add(body);npc.setDepth(y+2);this.add.text(x,y-48,name,{fontFamily:"Nunito",fontSize:"14px",fontStyle:"bold",color:"#fff",stroke:"#49334c",strokeThickness:4}).setOrigin(.5).setDepth(y+3);this.interactables.push({name,x,y,id:name.toLowerCase().replaceAll(" ","-"),kind:"npc"});
-};
-VillageScene.prototype.makeObjects=function(){
- if(state.area==="workshop"){this.interactables.push({name:"Unmarked Parcel",x:1370,y:700,id:"parcel",kind:"object"},{name:"Village Exit",x:960,y:1130,id:"village-exit",kind:"door"});return}
- if(state.area==="woods"){this.interactables.push({name:"Glittering Tracks",x:960,y:500,id:"tracks",kind:"object"},{name:"Snow Fox",x:960,y:760,id:"snow-fox",kind:"npc"},{name:"Village Path",x:960,y:1110,id:"woods-exit",kind:"door"});return}
- this.interactables.push({name:"Frozen Fountain",x:980,y:900,id:"fountain",kind:"object"},{name:"Christmas Tree",x:980,y:470,id:"tree",kind:"object"},{name:"Noticeboard",x:570,y:1030,id:"board",kind:"object"},{name:"Suspicious Present",x:1110,y:760,id:"present",kind:"object"},{name:"Workshop Door",x:1700,y:1130,id:"workshop-door",kind:"door"},{name:"North Gate",x:980,y:170,id:"north-gate",kind:"door"});
-};
-VillageScene.prototype.update=function(t,dt){
- if(state.dialogueOpen||state.panelOpen)return;
- const k=this.keys,c=this.cursors;let vx=0,vy=0;if(k.A.isDown||c.left.isDown)vx=-1;if(k.D.isDown||c.right.isDown)vx=1;if(k.W.isDown||c.up.isDown)vy=-1;if(k.S.isDown||c.down.isDown)vy=1;
- const mag=Math.hypot(vx,vy)||1;this.player.setVelocity(vx/mag*175,vy/mag*175);
- if(vx||vy){this.player.setFlipX(vx<0);}else this.player.setVelocity(0,0);
- // Sort the hero by their feet position so NPCs never cover the player incorrectly.
- this.player.setDepth(this.player.y+1);
-};
-VillageScene.prototype.interact=function(){
- if(state.dialogueOpen){this.advanceDialogue();return}
- const p=this.player;let o=this.interactables.filter(x=>Phaser.Math.Distance.Between(p.x,p.y,x.x,x.y)<94).sort((a,b)=>Phaser.Math.Distance.Between(p.x,p.y,a.x,a.y)-Phaser.Math.Distance.Between(p.x,p.y,b.x,b.y))[0];
- if(!o){toast("Nothing close enough to inspect.");return}
- switch(o.id){
- case "lily":this.talk("Lily",state.flags.metLily?["The Star is still missing. Mittens was near the fountain all night.","Please look beneath the ice, then read the noticeboard."]:["Oh! You made it! The Christmas Star has vanished from the village tree.","The clock stopped at midnight. Nobody saw who took it.","Could you investigate the fountain? Mittens the cat was sitting there all night."]);state.flags.metLily=true;setQuest("Ask Mittens about the frozen fountain.");break;
- case "mittens":this.talk("Mittens",["Mrrp. Something blue is trapped beneath the fountain ice.","I saw tiny footprints leading toward the workshop, too."]);if(!state.flags.shard){state.flags.shard=true;addItem("Blue Star Shard");setQuest("Inspect the frozen fountain.");}state.flags.metMittens=true;break;
- case "pip-the-elf":this.talk("Pip the Elf",["I was on wrapping duty. I definitely did NOT eat the evidence.","Okay, I ate one cookie. But I saw glitter near the north gate!"]);break;
- case "mr.-noel":this.talk("Mr. Noel",["The workshop key went missing this morning.","Read the noticeboard. The tiny print matters."]);break;
- case "fountain":this.talk("Frozen Fountain",state.flags.shard?["The blue shard slots into a tiny hollow beneath the ice.","A hidden compartment clicks open. Inside is a folded note."]:["The ice is too thick to reach through.","Something blue glimmers beneath the surface. Maybe Mittens knows more."]);if(state.flags.shard&&!state.flags.note){state.flags.note=true;addItem("Folded Workshop Note");setQuest("Read the noticeboard and find the workshop key.");}break;
- case "tree":this.talk("Christmas Tree",["The tree is dressed in beautiful ornaments, but its golden star is gone.","At the top is an empty star-shaped socket."]);break;
- case "board":this.talk("Noticeboard",["LOST: workshop key. Last seen near the post office.","P.S. Follow the golden flecks beyond the north gate."]);if(!state.inventory.includes("Workshop Notice"))addItem("Workshop Notice");setQuest("Find the brass key hidden in the suspicious present.");break;
- case "present":this.talk("Suspicious Present",["The tag reads: “For the one who looks beneath the ribbon.”","A tiny brass key is tucked under the bow."]);if(!state.flags.key){state.flags.key=true;addItem("Brass Workshop Key");}setQuest("Unlock the workshop on the east side of the village.");break;
- case "workshop-door":if(state.flags.key){this.enterWorkshop()}else this.talk("Locked Door",["The workshop is locked tight.","A brass keyhole glints beneath the handle."]);break;
- case "north-gate":if(state.flags.workshop){this.enterWoods()}else this.talk("North Gate",["The gate is sealed with a frosty lock.","Tinker in the workshop might know how to open it."]);break;
- case "tinker":this.talk("Tinker",["You found the key! Welcome to Santa’s workshop.","The Star disappeared just before the midnight delivery.","The north gate leads to the Whispering Woods. Take this little compass."]);if(!state.flags.workshop){state.flags.workshop=true;addItem("Tiny Compass")}setQuest("Explore the Whispering Woods through the north gate.");break;
- case "parcel":this.talk("Unmarked Parcel",["Inside is a little compass and a golden star fragment.","The compass needle points deeper into the woods."]);if(!state.flags.fragment){state.flags.fragment=true;addItem("Golden Star Fragment")}break;
- case "tracks":this.talk("Glittering Tracks",["Tiny sparkling footprints weave between the trees.","A golden fleck is caught in the snow."]);if(!state.inventory.includes("Golden Fleck"))addItem("Golden Fleck");break;
- case "snow-fox":this.talk("Snow Fox",["The fox tilts its head. A warm golden glow shines beneath its paws.","It drops a star fragment, then darts between the trees."]);if(!state.flags.fragment){state.flags.fragment=true;addItem("Star Fragment")}setQuest("Return to the village with the star fragment.");break;
- case "village-exit":case "woods-exit":this.scene.restart({area:"village"});break;
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));toast("GAME SAVED ✦");}catch(e){toast("Could not save in this browser.");}}
+function toast(msg){const el=$("toast");if(!el)return;el.textContent=msg;el.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),2100);}
+function setQuest(){const d=chapterData[state.chapter];$("quest-title").textContent=d.name;$("quest-text").textContent=questLine();$("chapter-name").textContent="CHAPTER "+(state.chapter+1)+" / 8 · "+d.place.toUpperCase();}
+function questLine(){
+ const c=state.chapter,p=state.progress[c],s=state.puzzleStep[c];
+ const lines=[
+  p<3?"Search the village for 3 clues ("+p+"/3).":!state.flags.board?"Read the noticeboard by the fountain.":"The village gate is open. Find the glowing exit →",
+  p<5?"Collect the scattered presents ("+p+"/5).":!state.flags.machine?"Repair the wrapping machine.":"Workshop cleared! Find the exit →",
+  p<4?"Follow the fox tracks ("+p+"/4).":!state.flags.lanterns?"Wake the lanterns in the right order ("+s+"/3).":"The forest path is open →",
+  p<5?"Hit the arcade targets ("+p+"/5).":"High score beaten! Find the exit →",
+  p<3?"Collect factory gears ("+p+"/3).":!state.flags.panel?"Disable the patrol system.":"Factory secured. Find the exit →",
+  p<4?"Recover archive pages ("+p+"/4).":!state.flags.archive?"Solve the three-rune archive code ("+s+"/3).":"The archive door is open →",
+  p<3?"Find the star fragments ("+p+"/3).":!state.flags.boss?"Defeat the Snow Golem ("+s+"/3 hits).":"The star is yours. Find the exit →",
+  "Reach the tree and return the Christmas Star."
+ ];
+ return lines[c];
+}
+function makeTexture(scene,key,rows,palette,scale=2){
+ const g=scene.make.graphics({x:0,y:0,add:false});
+ rows.forEach((row,y)=>Array.from(row).forEach((ch,x)=>{if(ch!=="."&&palette[ch]!==undefined){g.fillStyle(palette[ch],1);g.fillRect(x*scale,y*scale,scale,scale);}}));
+ g.generateTexture(key,rows[0].length*scale,rows.length*scale);g.destroy();
+}
+function createWorld(){
+ sceneRef=this;this.physics?.world?.setBounds(0,0,W,H);
+ this.keys=this.input.keyboard.addKeys("W,A,S,D,E,I,J,M,P,SPACE,ESC,ENTER,UP,DOWN,LEFT,RIGHT");
+ this.objects=[];this.decor=[];this.blockers=[];this.lastInteract=0;this.walkFrame=0;this.lastStep=0;this.guardTick=0;
+ makeTexture(this,"rahik0",["....rrrr....","...rwwwwr...","...wwwwww...","...wweew....","....ssss....","...sbbbb....","..ssssssss..","..s.s..s.s..","..s.s..s.s..","...ss..ss...","...bb..bb...","...bb..bb..."],{r:0x472a3c,w:0xf2c9a8,e:0x30243a,s:0xf3eee7,b:0x3f5c83},2);
+ makeTexture(this,"rahik1",["....rrrr....","...rwwwwr...","...wwwwww...","...wweew....","....ssss....","...sbbbb....","..ssssssss..","..s.s..s.s..","..s.s..s.s..","..ss....ss..","...bb..bb...","..bb....bb.."],{r:0x472a3c,w:0xf2c9a8,e:0x30243a,s:0xf3eee7,b:0x3f5c83},2);
+ makeTexture(this,"elf",["...gggg...","..gwwwwg..","..wwwwww..","..we..ew..","...ssss...","..ssssss..",".ssssssss.",".s.s..s.s.","..ss..ss.."],{g:0x3d805e,w:0xf0c5a1,e:0x342538,s:0xd95d72},3);
+ makeTexture(this,"fox",["...oooo...","..oowwoo..",".owwwwww o".replace(" ",""),"owwe..ewwo","owwwwwwwwo",".ooowwooo.","..oo..oo.."],{o:0xc77d48,w:0xffdfbd,e:0x49303a},3);
+ makeTexture(this,"golem",["....cccc....","..cccccccc..",".ccwwwwwwcc.",".cwwwwwwwwc.","ccwwceecwwcc","ccwwwwwwwwcc",".ccwwwwwwcc..","..cccccccc..","...cccccc...","..cc....cc.."],{c:0x6eb3d0,w:0xd9f4f7,e:0x315b78},4);
+ const fl=this.make.graphics({x:0,y:0,add:false});fl.fillStyle(0xffffff,1);fl.fillRect(0,2,5,1);fl.fillRect(2,0,1,5);fl.fillRect(1,1,3,3);fl.generateTexture("flake",5,5);fl.destroy();
+ const d=chapterData[state.chapter];this.drawGround(d);
+ this.player=this.physics.add.sprite(150,610,"rahik0").setDepth(700).setCollideWorldBounds(true);
+ this.player.body.setSize(15,19).setOffset(4,4);this.player.setScale(1.4);
+ this.cameras.main.setBounds(0,0,W,H);this.cameras.main.startFollow(this.player,true,.09,.09);this.cameras.main.setZoom(1.04);
+ this.drawDecor(state.chapter);this.makeObjects(state.chapter);
+ this.snow=this.add.particles(0,0,"flake",{x:{min:0,max:W},y:{min:-100,max:H},speedY:{min:18,max:65},speedX:{min:-10,max:10},quantity:2,frequency:65,lifespan:19000,alpha:{start:.85,end:.12},scale:{start:.8,end:.35}});this.snow.setDepth(1500);
+ this.input.keyboard.on("keydown-E",()=>interact.call(this));this.input.keyboard.on("keydown-ENTER",()=>advanceDialogue());this.input.keyboard.on("keydown-SPACE",()=>{if(state.chapter===6)hitBoss.call(this);});
+ this.input.keyboard.on("keydown-I",()=>inventoryPanel());this.input.keyboard.on("keydown-J",()=>journalPanel());this.input.keyboard.on("keydown-M",()=>mapPanel());this.input.keyboard.on("keydown-P",saveGame);this.input.keyboard.on("keydown-ESC",()=>{closePanel();if($("dialogue").classList.contains("hidden")===false)advanceDialogue();});
+ $("bag-button").onclick=inventoryPanel;$("journal-button").onclick=journalPanel;$("map-button").onclick=mapPanel;$("save-button").onclick=saveGame;$("panel-close").onclick=closePanel;$("dialogue-next").onclick=advanceDialogue;
+ setQuest();updateHearts();$("bag-count").textContent=state.inventory.length;
+ if(!state.started){showIntro();}else if(state.chapter===7&&state.ending){showEnding(state.ending);}
+}
+function drawGround(d){
+ const g=this.add.graphics();g.fillStyle(d.ground,1);g.fillRect(0,0,W,H);
+ let seed=state.chapter*91+13;const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+ for(let y=0;y<H;y+=TILE)for(let x=0;x<W;x+=TILE){let r=rand();if(r>.72){g.fillStyle(d.path,.38);g.fillRect(x+5,y+7,3,2);g.fillRect(x+20,y+22,5,2);}if(r<.08){g.fillStyle(0xffffff,.45);g.fillRect(x+12,y+13,7,2);}}
+ // winding, readable paths
+ g.fillStyle(d.path,.88);g.fillRoundedRect(0,520,W,180,55);g.fillRoundedRect(760,0,220,H,70);
+ for(let x=0;x<W;x+=44){g.fillStyle(0xffffff,.13);g.fillRect(x,548,30,3);g.fillRect(x+18,620,20,3);}
+ for(let y=0;y<H;y+=48){g.fillStyle(0xffffff,.13);g.fillRect(840,y+12,4,24);}
+ g.fillStyle(d.accent,.18);g.fillCircle(900,610,190);g.fillStyle(0xffffff,.12);g.fillCircle(900,610,140);
+ g.destroy();
+ const title=this.add.text(900,100,d.place.toUpperCase(),{fontFamily:"monospace",fontSize:"28px",fontStyle:"bold",color:"#ffffff",stroke:"#23334c",strokeThickness:7}).setOrigin(.5).setDepth(10);
+ this.tweens.add({targets:title,alpha:{from:.7,to:1},duration:1400,yoyo:true,repeat:-1});
+}
+function drawTree(scene,x,y,scale=1,lights=true){
+ const g=scene.add.graphics().setDepth(y+4);g.fillStyle(0x69412f,1);g.fillRect(x-7*scale,y+13*scale,14*scale,23*scale);
+ for(let i=0;i<4;i++){g.fillStyle([0x174d40,0x1b5b48,0x21694f,0x17483d][i],1);g.fillTriangle(x,y-55*scale+i*22*scale,x-36*scale+i*7*scale,y+20*scale+i*12*scale,x+36*scale-i*7*scale,y+20*scale+i*12*scale);}
+ if(lights)for(let i=0;i<13;i++){let px=x+Math.sin(i*2.1)*24*scale,py=y-22*scale+(i%5)*14*scale;g.fillStyle([0xffd36c,0xe56c8a,0x8bd9e4][i%3],1);g.fillRect(px-2*scale,py-2*scale,5*scale,5*scale);}
+ g.fillStyle(0xffe38d,1);g.fillPoints([{x:x,y:y-63*scale},{x:x-7*scale,y:y-48*scale},{x:x+7*scale,y:y-48*scale}],true);
+ scene.tweens.add({targets:g,alpha:{from:.85,to:1},duration:800+Math.random()*500,yoyo:true,repeat:-1});
+}
+function drawDecor(c){
+ for(let i=0;i<30;i++){let x=70+(i*173)%1650,y=70+(i*239)%1040;if(Math.abs(y-610)<90||Math.abs(x-870)<95)continue;drawTree(this,x,y,.7+(i%3)*.17,c!==4);}
+ // lamps, fences and chapter-specific scenery
+ for(let i=0;i<14;i++){let x=100+i*122;let pole=this.add.graphics().setDepth(500);pole.fillStyle(0x51465a,1).fillRect(x,470,5,75);pole.fillStyle(0xffd27b,1).fillRoundedRect(x-7,456,19,19,3);pole.fillStyle(0xfff4c8,1).fillRect(x-2,461,9,9);this.tweens.add({targets:pole,alpha:{from:.7,to:1},duration:900+i*40,yoyo:true,repeat:-1});}
+ if(c===0){this.add.rectangle(900,290,260,110,0x7296aa).setStrokeStyle(8,0xf4fbff).setDepth(3);this.add.text(900,285,"FROZEN FOUNTAIN",{fontFamily:"monospace",fontSize:"14px",color:"#ffffff",stroke:"#456274",strokeThickness:4}).setOrigin(.5).setDepth(4);}
+ if(c===1){this.add.rectangle(900,300,460,210,0x684957).setStrokeStyle(12,0xe9b57b).setDepth(3);this.add.text(900,270,"SANTA'S TOY WORKSHOP",{fontFamily:"monospace",fontSize:"17px",color:"#ffe7b5",stroke:"#4d3147",strokeThickness:5}).setOrigin(.5).setDepth(4);for(let i=0;i<6;i++)this.add.rectangle(720+i*72,340,45,65,0xffd58a).setStrokeStyle(5,0x51394c).setDepth(4);}
+ if(c===2){for(let i=0;i<12;i++){let x=150+i*135;this.add.circle(x,310+(i%3)*90,13,0x7de0e6).setStrokeStyle(3,0xffffff).setDepth(5);}}
+ if(c===3){this.add.rectangle(900,300,520,160,0x554d83).setStrokeStyle(12,0xf0b5d2).setDepth(3);this.add.text(900,285,"SNOWBALL ARCADE",{fontFamily:"monospace",fontSize:"19px",color:"#ffe3f1",stroke:"#34294c",strokeThickness:5}).setOrigin(.5).setDepth(4);}
+ if(c===4){for(let i=0;i<9;i++){let x=180+i*180;this.add.rectangle(x,270,75,170,0x45485c).setStrokeStyle(7,0xa5a2b4).setDepth(3);this.add.circle(x,270,15,0xf1b66d).setDepth(4);}}
+ if(c===5){for(let i=0;i<7;i++){let x=200+i*230;this.add.rectangle(x,270,100,180,0x503e67).setStrokeStyle(7,0xd5b5d7).setDepth(3);for(let j=0;j<4;j++)this.add.rectangle(x,215+j*32,65,4,0xf4dca5).setDepth(4);}}
+ if(c===6){this.add.rectangle(900,290,390,210,0x83b9d0).setStrokeStyle(14,0xe4fbff).setDepth(3);this.add.text(900,275,"THE ICE CITADEL",{fontFamily:"monospace",fontSize:"18px",color:"#ffffff",stroke:"#466c8a",strokeThickness:5}).setOrigin(.5).setDepth(4);}
+ if(c===7){drawTree(this,900,330,3,true);this.add.text(900,100,"STARFALL SUMMIT",{fontFamily:"monospace",fontSize:"25px",color:"#ffe4a0",stroke:"#26365c",strokeThickness:6}).setOrigin(.5).setDepth(8);}
+}
+function obj(id,name,x,y,kind,icon,extra={}){return Object.assign({id,name,x,y,kind,icon},extra);}
+function makeObjects(c){
+ const sets=[
+  [obj("lily","Lily",730,610,"npc","🧝"),obj("mittens","Mittens",1050,710,"npc","🐈"),obj("clue1","Glittering Ribbon",300,310,"item","🎀"),obj("clue2","Tiny Footprints",1420,370,"item","🐾"),obj("clue3","Blue Star Dust",1450,880,"item","✨"),obj("board","Village Noticeboard",510,850,"special","📜"),obj("secret","Hidden Snowflake",1650,180,"hidden","❄️"),obj("exit","North Gate",1690,610,"exit","🚪")],
+  [obj("tinker","Tinker the Elf",650,650,"npc","🧝"),...Array.from({length:5},(_,i)=>obj("gift"+i,"Lost Present "+(i+1),250+i*285,850-(i%2)*350,"item","🎁")),obj("machine","Wrapping Machine",1120,340,"special","⚙️"),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Workshop Exit",1690,610,"exit","🚪")],
+  [obj("fox","The Snow Fox",740,650,"npc","🦊"),...Array.from({length:4},(_,i)=>obj("track"+i,"Fox Track "+(i+1),250+i*390,330+(i%2)*540,"item","🐾")),obj("lantern0","First Lantern",1160,330,"rune","🏮",{n:0}),obj("lantern1","Second Lantern",1350,730,"rune","🏮",{n:1}),obj("lantern2","Third Lantern",490,930,"rune","🏮",{n:2}),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Forest Exit",1690,610,"exit","🚪")],
+  [obj("host","Pip the Arcade Elf",640,650,"npc","🧝"),...Array.from({length:5},(_,i)=>obj("target"+i,"Snowball Target "+(i+1),280+(i%3)*580,300+Math.floor(i/3)*600,"target","🎯")),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Fair Exit",1690,610,"exit","🚪")],
+  [obj("guard","Clockwork Guard",820,610,"guard","🤖"),...Array.from({length:3},(_,i)=>obj("gear"+i,"Lost Gear "+(i+1),280+i*590,350+(i%2)*480,"item","⚙️")),obj("panel","Security Control Panel",1300,300,"special","🖥️"),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Factory Exit",1690,610,"exit","🚪")],
+  [obj("archivist","Moss the Archivist",650,650,"npc","🦉"),...Array.from({length:4},(_,i)=>obj("page"+i,"Lost File Page "+(i+1),250+i*390,330+(i%2)*530,"item","📜")),obj("rune0","Rune I",1180,350,"rune","🔮",{n:0}),obj("rune1","Rune II",1430,760,"rune","🔮",{n:1}),obj("rune2","Rune III",450,930,"rune","🔮",{n:2}),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Archive Exit",1690,610,"exit","🚪")],
+  [obj("golem","The Snow Golem",1030,610,"boss","☃️"),...Array.from({length:3},(_,i)=>obj("shard"+i,"Star Fragment "+(i+1),260+i*620,350+(i%2)*530,"item","💎")),obj("secret","Hidden Snowflake",1640,190,"hidden","❄️"),obj("exit","Citadel Exit",1690,610,"exit","🚪")],
+  [obj("tree","The Christmas Star",900,450,"final","⭐"),obj("secret","The Last Snowflake",1640,190,"hidden","❄️"),obj("memory","A Little Memory",320,840,"memory","💌")]
+ ];
+ const entries=sets[c];entries.forEach(o=>this.spawnObject(o));
+}
+function spawnObject(o){
+ let icon=this.add.text(o.x,o.y,o.icon,{fontFamily:"Arial",fontSize:o.kind==="boss"?"56px":"34px",color:"#ffffff",stroke:"#3b344d",strokeThickness:3}).setOrigin(.5).setDepth(o.y+20);
+ if(o.kind==="npc"||o.kind==="guard"||o.kind==="boss"){let glow=this.add.circle(o.x,o.y+18,o.kind==="boss"?55:28,0xffffff,.08).setDepth(o.y);this.tweens.add({targets:glow,scale:{from:.8,to:1.18},alpha:{from:.05,to:.2},duration:1100,yoyo:true,repeat:-1});}
+ this.tweens.add({targets:icon,y:o.y-7,duration:850+(o.x%400),yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+ if(o.kind==="item"||o.kind==="hidden"||o.kind==="memory")this.tweens.add({targets:icon,angle:{from:-5,to:5},duration:700,yoyo:true,repeat:-1});
+ o.sprite=icon;this.objects.push(o);
+}
+function updateWorld(t,dt){
+ if(!this.player)return;
+ state.playSeconds+=dt/1000;
+ if(!$("dialogue").classList.contains("hidden")||!$("panel").classList.contains("hidden")||!state.started)return;
+ let k=this.keys,dx=0,dy=0;
+ if(k.A.isDown||k.LEFT.isDown||touch.x<0)dx=-1;if(k.D.isDown||k.RIGHT.isDown||touch.x>0)dx=1;
+ if(k.W.isDown||k.UP.isDown||touch.y<0)dy=-1;if(k.S.isDown||k.DOWN.isDown||touch.y>0)dy=1;
+ let len=Math.hypot(dx,dy)||1,speed=190;if(state.chapter===4)speed=160;
+ let nx=this.player.x+dx/len*speed*dt/1000,ny=this.player.y+dy/len*speed*dt/1000;
+ nx=Phaser.Math.Clamp(nx,25,W-25);ny=Phaser.Math.Clamp(ny,25,H-25);
+ this.player.setPosition(nx,ny);this.player.setDepth(ny+20);
+ if(dx||dy){if(t-this.lastStep>150){this.player.setTexture(this.player.texture.key==="rahik0"?"rahik1":"rahik0");this.lastStep=t;}this.player.setFlipX(dx<0);}
+ if(state.chapter===4){this.guardTick+=dt;if(this.guardTick>1200){this.guardTick=0;let guard=this.objects.find(o=>o.id==="guard");if(guard){guard.x+=Math.sin(t/700)*75;guard.sprite.x=guard.x;if(Phaser.Math.Distance.Between(this.player.x,this.player.y,guard.x,guard.y)<48){this.player.setPosition(150,610);state.hearts=Math.max(1,state.hearts-1);updateHearts();toast("Spotted! Back to the entrance.");}}}}
+ this.objects.forEach(o=>{if(o.sprite)o.sprite.setDepth(o.y+20);});
+}
+function interact(){
+ if(!$("dialogue").classList.contains("hidden")){advanceDialogue();return;}
+ if(!$("panel").classList.contains("hidden"))return;
+ let near=this.objects.filter(o=>Phaser.Math.Distance.Between(this.player.x,this.player.y,o.x,o.y)<88).sort((a,b)=>Phaser.Math.Distance.Between(this.player.x,this.player.y,a.x,a.y)-Phaser.Math.Distance.Between(this.player.x,this.player.y,b.x,b.y))[0];
+ if(!near){toast("Explore a little — look for the floating icons!");return;}
+ handleObject.call(this,near);
+}
+function removeObject(o){if(o.sprite)o.sprite.destroy();this.objects=this.objects.filter(x=>x!==o);}
+function addItem(name){if(!state.inventory.includes(name)){state.inventory.push(name);state.score+=25;$("bag-count").textContent=state.inventory.length;toast("✦ FOUND: "+name);}}
+function collect(o){let key=state.chapter+":"+o.id;if(state.collected.includes(key))return;state.collected.push(key);state.progress[state.chapter]++;addItem(o.name);removeObject.call(this,o);setQuest();saveGame();}
+function handleObject(o){
+ const c=state.chapter;
+ if(o.kind==="item"){collect.call(this,o);return;}
+ if(o.kind==="hidden"){if(!state.collected.includes(c+":secret")){state.collected.push(c+":secret");state.hidden++;state.score+=100;addItem("Secret Snowflake "+state.hidden);removeObject.call(this,o);unlockAchievement("SNOWFLAKE HUNTER");toast("SECRET FOUND! "+state.hidden+"/8");saveGame();}return;}
+ if(o.kind==="memory"){talk("A little memory",["A tiny envelope is tucked beneath the snow.","Inside is a note: “The best presents are the people who make ordinary days feel like Christmas.”","You tuck it safely into your bag."]);addItem("A Little Memory");removeObject.call(this,o);return;}
+ if(o.kind==="exit"){if(canLeave(c)){if(c<7){state.chapter++;state.hearts=Math.min(5,state.hearts+1);state.playerX=150;saveGame();this.scene.restart();}else finalChoice.call(this);}else talk("A frosty gate",["Not yet! There is still something to finish here.",questLine()]);return;}
+ if(o.kind==="npc"){
+  const lines={
+   lily:["Oh! You're here! The Christmas Star has vanished from the village tree.","I saw glitter near the fountain, tiny footprints by the gate, and a ribbon caught on a branch.","Please find all three clues. I think they belong to the same visitor."],
+   mittens:["Mrrp. I was guarding the fountain. I saw a blue flash under the ice.","The clues are scattered all around the village. Don't forget the noticeboard!"],
+   tinker:["WELCOME TO MY WORKSHOP. Please ignore the wrapping-paper avalanche.","Five presents have rolled away. Bring them back and I can repair the machine."],
+   fox:["The fox watches you with bright, clever eyes.","It trots in a circle, leaving glowing tracks. Follow all four. Then wake the lanterns in the order they blink."],
+   host:["Welcome to the North Pole Fair!","Five targets. Five snowballs. No pressure. Interact with each target to score a hit."],
+   guard:["BEEP. UNAUTHORISED VISITOR.","The guard's red eye scans the factory. Move carefully and keep your distance."],
+   archivist:["Shhh! The archive is sleeping.","Four pages have gone missing. Return them, then enter the rune sequence: moon, star, bell."],
+   golem:["The Snow Golem rumbles awake. The stolen star glows inside its chest.","Press SPACE or interact three times to launch snowballs. Watch for its little wind-up!"]
+  };
+  talk(o.name,lines[o.id]||["Happy Christmas, traveller!"]);return;
  }
-};
-VillageScene.prototype.talk=function(name,lines){this.dialogueLines=lines;this.dialogueIndex=0;$("speaker").textContent=name;$("dialogue-text").textContent=lines[0];$("dialogue").classList.remove("hidden");state.dialogueOpen=true};
-VillageScene.prototype.advanceDialogue=function(){if(!state.dialogueOpen)return;this.dialogueIndex++;if(this.dialogueIndex>=this.dialogueLines.length){state.dialogueOpen=false;$("dialogue").classList.add("hidden")}else $("dialogue-text").textContent=this.dialogueLines[this.dialogueIndex]};
-VillageScene.prototype.enterWorkshop=function(){state.flags.workshop=true;setQuest("Speak to Tinker and search the workshop.");this.scene.restart({area:"workshop"});};
-VillageScene.prototype.enterWoods=function(){state.flags.woods=true;setQuest("Find the snow fox and recover the star fragment.");this.scene.restart({area:"woods"});};
-function addItem(item){if(!state.inventory.includes(item)){state.inventory.push(item);$("bag-count").textContent=state.inventory.length;toast("FOUND · "+item)}}
-function setQuest(text){state.quest=text;$("quest-text").textContent=text}
-function toast(text){const el=$("toast");el.textContent=text;el.classList.remove("hidden");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.add("hidden"),1900)}
-function showPanel(title,html){$("panel-title").textContent=title;$("panel-content").innerHTML=html;$("panel").classList.remove("hidden");state.panelOpen=true}
-function hidePanel(){$("panel").classList.add("hidden");state.panelOpen=false}
-function updateHUD(){$("quest-text").textContent=state.quest;$("bag-count").textContent=state.inventory.length}
-function saveGame(){localStorage.setItem(SAVE_KEY,JSON.stringify(state));toast("GAME SAVED")}
-function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(d){Object.assign(state,d);updateHUD()}}catch(e){}}
-$("panel-close").addEventListener("click",hidePanel);
-window.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="p")saveGame();if(e.key.toLowerCase()==="escape")hidePanel()});
-game=new Phaser.Game(config);
+ if(o.kind==="special"){
+  if(o.id==="board"){state.flags.board=true;talk("Village Noticeboard",["MISSING: one Christmas Star. LAST SEEN: the village tree.","Witnesses report glitter, tiny tracks and a ribbon. Someone left a clue for you.","The north gate has unlocked. Follow the snowy path!"]);setQuest();saveGame();return;}
+  if(o.id==="machine"){if(state.progress[1]<5){talk("Wrapping Machine",["The machine is jammed with ribbon and empty boxes.","Find all five runaway presents first."]);}else{state.flags.machine=true;talk("Wrapping Machine",["CLUNK. WHIRRR. TADA! The machine springs to life.","A little compartment opens. Inside is a silver forest key.","The forest gate is ready."]);addItem("Silver Forest Key");setQuest();saveGame();}return;}
+  if(o.id==="panel"){if(state.progress[4]<3){talk("Security Panel",["GEAR ERROR. The patrol system needs three replacement gears."]);}else{state.flags.panel=true;talk("Security Panel",["You slot the gears into place and flip the big red switch.","The factory lights turn green. The exit is unlocked!"]);setQuest();saveGame();}return;}
+ }
+ if(o.kind==="rune"){
+  const expected=c===2?[0,2,1]:[2,0,1],step=state.puzzleStep[c];
+  if(o.n===expected[step]){state.puzzleStep[c]++;toast("✨ The rune glows! "+state.puzzleStep[c]+"/3");}
+  else{state.puzzleStep[c]=0;toast("The runes reset. Watch the order carefully!");}
+  if(state.puzzleStep[c]===3){if(c===2)state.flags.lanterns=true;else state.flags.archive=true;unlockAchievement(c===2?"LIGHT KEEPER":"THE LOST LIBRARIAN");talk("A hidden mechanism",["A warm light ripples through the room.","The ancient lock clicks open. The way forward is clear!"]);setQuest();saveGame();}
+  else{talk(o.name,["A little symbol glows beneath your hand.","Sequence progress: "+state.puzzleStep[c]+"/3."]);}return;
+ }
+ if(o.kind==="target"){if(!state.collected.includes(c+":"+o.id)){state.collected.push(c+":"+o.id);state.progress[c]++;state.score+=50;removeObject.call(this,o);setQuest();toast("BULLSEYE! "+state.progress[c]+"/5");if(state.progress[c]===5)unlockAchievement("ARCADE CHAMPION");saveGame();}return;}
+ if(o.kind==="boss"){hitBoss.call(this);return;}
+ if(o.kind==="final"){finalChoice.call(this);return;}
+}
+function hitBoss(){
+ if(state.chapter!==6||state.flags.boss)return;
+ state.puzzleStep[6]++;state.score+=75;this.cameras.main.shake(160,.006);this.tweens.add({targets:this.objects.find(o=>o.id==="golem")?.sprite,angle:{from:-7,to:7},duration:90,yoyo:true,repeat:3});
+ toast("SNOWBALL HIT! "+state.puzzleStep[6]+"/3");
+ if(state.puzzleStep[6]>=3){state.flags.boss=true;unlockAchievement("GOLEM TAMER");talk("The Snow Golem",["The golem freezes, then gently crumbles into sparkling snow.","The Christmas Star fragments tumble out of its chest.","You did it. Gather the three fragments and bring the star home."]);setQuest();saveGame();}
+}
+function canLeave(c){return [state.progress[0]>=3&&state.flags.board,state.progress[1]>=5&&state.flags.machine,state.progress[2]>=4&&state.flags.lanterns,state.progress[3]>=5,state.progress[4]>=3&&state.flags.panel,state.progress[5]>=4&&state.flags.archive,state.progress[6]>=3&&state.flags.boss,c===7][c];}
+function talk(name,lines){dialogueLines=lines;dialogueIndex=0;$("speaker").textContent=name;$("dialogue-text").textContent=lines[0];$("dialogue").classList.remove("hidden");}
+function advanceDialogue(){if($("dialogue").classList.contains("hidden"))return;dialogueIndex++;if(dialogueIndex>=dialogueLines.length){$("dialogue").classList.add("hidden");}else{$("dialogue-text").textContent=dialogueLines[dialogueIndex];}}
+function unlockAchievement(name){if(!state.achievements.includes(name)){state.achievements.push(name);toast("ACHIEVEMENT UNLOCKED · "+name);saveGame();}}
+function updateHearts(){$("hearts").textContent="♥ ".repeat(state.hearts)+"♡ ".repeat(5-state.hearts);}
+function inventoryPanel(){showPanel("YOUR BACKPACK",state.inventory.length?'<p>Everything Rahik has found on his adventure:</p><ul>'+state.inventory.map(x=>"<li>✦ "+escapeHTML(x)+"</li>").join("")+"</ul>":'<p>Your backpack is empty. Go exploring!</p>');}
+function journalPanel(){showPanel("QUEST JOURNAL",'<h3>'+chapterData[state.chapter].name+'</h3><p>'+chapterData[state.chapter].desc+'</p><p><b>Current quest:</b> '+escapeHTML(questLine())+'</p><p><b>Chapters completed:</b> '+state.chapter+'/8</p><p><b>Score:</b> '+state.score+'</p><p><b>Secret snowflakes:</b> '+state.hidden+'/8</p><h3>Achievements</h3><p>'+(state.achievements.length?state.achievements.map(escapeHTML).join(" · "):"None yet — go make some memories!")+'</p>');}
+function mapPanel(){showPanel("THE NORTH POLE MAP",'<p>✦ Snowbell Village → Toy Workshop → Whispering Woods → North Pole Fair → Clockwork Factory → North Pole Archives → Ice Citadel → Starfall Summit</p><p>You are in <b>'+chapterData[state.chapter].place+'</b>.</p><p>Find the floating icons, speak to characters and finish the current quest to unlock the glowing gate.</p>');}
+function showPanel(title,html){$("panel-title").textContent=title;$("panel-content").innerHTML=html;$("panel").classList.remove("hidden");}
+function closePanel(){$("panel").classList.add("hidden");}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function showIntro(){
+ $("intro").classList.remove("hidden");
+ $("start-game").onclick=()=>{$("intro").classList.add("hidden");state.started=true;saveGame();talk("A letter from Santa",["RAHIK! The Christmas Star has disappeared from the North Pole.","Without it, the village lights will go out and Christmas morning won't come.","Eight places. Eight quests. One very brave adventurer.","Ready? Let's bring Christmas back."]);};
+}
+function finalChoice(){
+ if(state.ending){showEnding(state.ending);return;}
+ showPanel("THE LAST WISH",'<p>The Christmas Star is whole again. The world is waiting for you to place it back.</p><p>What kind of Christmas will you make?</p><div class="choice-list"><button data-ending="heart">💗 A Christmas full of kindness</button><button data-ending="mischief">🎁 A Christmas full of surprises</button><button data-ending="wonder">⭐ A Christmas full of wonder</button></div>');
+ document.querySelectorAll("[data-ending]").forEach(b=>b.onclick=()=>{state.ending=b.dataset.ending;state.flags.tree=true;if(state.hidden===8){state.ending="secret";unlockAchievement("THE SECRET CHRISTMAS");}else unlockAchievement("CHRISTMAS SAVIOUR");saveGame();closePanel();showEnding(state.ending);});
+}
+function showEnding(ending){
+ const copy={
+ heart:["THE KINDNESS ENDING","Rahik places the star in the tree. Every window glows, every bell rings, and the whole village gathers to share what they have.","The best magic was never in the star. It was in every little good thing you did along the way."],
+ mischief:["THE SURPRISE ENDING","The star bursts into a thousand tiny presents. They land on rooftops, in stockings, and right on Santa's head.","Nobody knows who wrapped the entire North Pole in rainbow paper. Rahik is not telling."],
+ wonder:["THE WONDER ENDING","The star rises above the village and paints the snow with galaxies. The northern lights dance in colours nobody has ever seen.","Some adventures end. The magic they leave behind doesn't."],
+ secret:["THE SECRET CHRISTMAS","You found all eight hidden snowflakes. The star opens like a tiny door, revealing a secret room full of handwritten notes from every character.","A final note reads: “Rahik, you made this Christmas unforgettable. Some people are the plot twist that makes the whole story better.”"]
+ }[ending]||["CHRISTMAS SAVIOUR","The North Pole shines again.","Merry Christmas, Rahik!"];
+ $("ending-title").textContent=copy[0];$("ending-text").textContent=copy[1];$("ending-extra").textContent=copy[2];$("ending-stats").textContent="SCORE "+state.score+" · "+state.hidden+"/8 SECRETS · "+state.achievements.length+" ACHIEVEMENTS";$("ending").classList.remove("hidden");
+ $("restart-game").onclick=()=>{if(confirm("Start a new Christmas adventure? Your current save will be replaced.")){localStorage.removeItem(SAVE_KEY);state=initialState();$("ending").classList.add("hidden");game.scene.scenes[0].scene.restart();}};
+}
+function touchBind(id,x,y){const b=$(id);if(!b)return;b.addEventListener("pointerdown",e=>{e.preventDefault();touch.x=x;touch.y=y;b.setPointerCapture(e.pointerId);});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>{if(touch.x===x&&touch.y===y){touch.x=0;touch.y=0;}}));}
+touchBind("up",0,-1);touchBind("down",0,1);touchBind("left",-1,0);touchBind("right",1,0);
+$("action-button").onclick=()=>{if(sceneRef)interact.call(sceneRef);};
+$("throw-button").onclick=()=>{if(sceneRef&&state.chapter===6)hitBoss.call(sceneRef);};
+$("new-game").onclick=()=>{if(confirm("Erase your save and begin again?")){localStorage.removeItem(SAVE_KEY);state=initialState();location.reload();}};
+})();
